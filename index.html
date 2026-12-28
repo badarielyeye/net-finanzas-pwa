@@ -411,6 +411,16 @@
       <!-- PESTAÑA 4: REINICIAR DESDE 0                          -->
       <!-- ===================================================== -->
       <section id="tab-config" class="hidden space-y-5">
+        <!-- DIAGNÓSTICO DE SINCRONIZACIÓN -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-slate-900">Sincronización (Google Sheets)</h2>
+            <p id="sync-diag-status" class="text-xs text-slate-500 truncate mt-0.5">Pendiente de verificar...</p>
+          </div>
+          <button type="button" onclick="syncFromServer(true)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition-colors">
+            Reintentar sincronización
+          </button>
+        </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
           <div class="flex items-center justify-between gap-2 mb-4">
             <div>
@@ -876,31 +886,72 @@
       } catch (_) {}
     }
 
-    async function syncFromServer() {
-      if (!API_URL) return;
+    function setSyncDiag(msg, isError = false) {
+      const el = document.getElementById('sync-diag-status');
+      if (el) {
+        el.textContent = msg;
+        el.className = `text-xs truncate mt-0.5 ${isError ? 'text-rose-600 font-semibold' : 'text-slate-500'}`;
+      }
+    }
+
+    async function syncFromServer(manual = false) {
+      if (!API_URL) {
+        setSyncDiag('Error: API_URL no configurada', true);
+        return;
+      }
       const sinCache = movimientos.length === 0;
-      if (sinCache) showToast('Sincronizando con Google Sheets...');
+      if (sinCache || manual) showToast('Sincronizando con Google Sheets...');
+      setSyncDiag('Sincronizando...');
       try {
-        const res = await fetch(`${API_URL}?token=${encodeURIComponent(API_TOKEN)}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (data && data.ok && Array.isArray(data.movimientos)) {
-          if (data.tasaCambio > 0) {
-            tasaCambio = Number(data.tasaCambio);
-            document.getElementById('tc-input').value = tasaCambio;
-          }
-          movimientos = data.movimientos;
-          const cfg = data.config || data;
-          if (cfg.compromisos) Object.assign(compromisos, cfg.compromisos);
-          if (Array.isArray(cfg.presupuestosConfig) && cfg.presupuestosConfig.length) presupuestosConfig = cfg.presupuestosConfig;
-          if (Array.isArray(cfg.gastosFijosExtra)) gastosFijosExtra = cfg.gastosFijosExtra;
-          if (Array.isArray(cfg.metasAhorro)) metasAhorro = cfg.metasAhorro;
-          if (Array.isArray(cfg.customCategorias)) customCategorias = cfg.customCategorias;
-          if (cfg.customSubcategorias && typeof cfg.customSubcategorias === 'object') customSubcategorias = cfg.customSubcategorias;
-          syncCategoriasSelect();
-          saveLocalState(true);
-          calcularYRenderizar();
+        const url = `${API_URL}?token=${encodeURIComponent(API_TOKEN)}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
         }
-      } catch (_) {}
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error(`Respuesta no es JSON válido (${text.slice(0, 40)}...)`);
+        }
+        if (data && data.ok === false) {
+          throw new Error(data.error || 'Servidor respondió ok: false');
+        }
+        const lista = Array.isArray(data) ? data
+          : Array.isArray(data?.movimientos) ? data.movimientos
+          : Array.isArray(data?.items) ? data.items
+          : Array.isArray(data?.rows) ? data.rows
+          : null;
+
+        if (!lista) {
+          throw new Error('JSON sin arreglo de movimientos/items/rows');
+        }
+
+        if (data.tasaCambio > 0) {
+          tasaCambio = Number(data.tasaCambio);
+          document.getElementById('tc-input').value = tasaCambio;
+        }
+        if (lista.length > 0 || sinCache) {
+          movimientos = lista;
+        }
+        const cfg = data.config || data;
+        if (cfg.compromisos) Object.assign(compromisos, cfg.compromisos);
+        if (Array.isArray(cfg.presupuestosConfig) && cfg.presupuestosConfig.length) presupuestosConfig = cfg.presupuestosConfig;
+        if (Array.isArray(cfg.gastosFijosExtra)) gastosFijosExtra = cfg.gastosFijosExtra;
+        if (Array.isArray(cfg.metasAhorro)) metasAhorro = cfg.metasAhorro;
+        if (Array.isArray(cfg.customCategorias)) customCategorias = cfg.customCategorias;
+        if (cfg.customSubcategorias && typeof cfg.customSubcategorias === 'object') customSubcategorias = cfg.customSubcategorias;
+        syncCategoriasSelect();
+        saveLocalState(true);
+        calcularYRenderizar();
+        setSyncDiag(`OK · ${lista.length} movimientos (${new Date().toLocaleTimeString()})`);
+        if (manual) showToast('Sincronización completada');
+      } catch (err) {
+        const msg = err?.message || 'Error de red';
+        setSyncDiag(`Fallo: ${msg}`, true);
+        if (sinCache || manual) showToast(`Error sync: ${msg}`);
+      }
     }
 
     async function syncPostToServer(mode, payload) {
@@ -1781,6 +1832,7 @@
     }
 
     function aplicarResetInicial() {
+      if (!confirm('¿Reiniciar todas las cuentas desde 0 con estos saldos?')) return;
       const hoy = new Date().toISOString().slice(0, 10);
       const val = (id) => parseFloat(document.getElementById(id).value) || 0;
       const nuevos = [];
