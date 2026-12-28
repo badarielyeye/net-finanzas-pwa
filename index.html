@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -438,6 +438,18 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta Credisiman (Deuda Propia C$)</label>
               <input id="reset-tc-credisiman" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta BAC (Deuda Papá C$)</label>
+              <input id="reset-tc-bac-papa" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta Lafise (Deuda Papá C$)</label>
+              <input id="reset-tc-lafise-papa" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta Credisiman (Deuda Papá C$)</label>
+              <input id="reset-tc-credisiman-papa" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Mamá (C$ en BAC C$)</label>
@@ -1482,9 +1494,9 @@
         });
         return Number(((ing + trans) - gas).toFixed(2));
       };
-      const sumTC = (id) => {
+      const sumTC = (id, resp = 'Yo') => {
         let g = 0, i = 0;
-        movimientos.filter(m => m.cuenta === id && m.responsable === 'Yo').forEach(m => {
+        movimientos.filter(m => m.cuenta === id && m.responsable === resp).forEach(m => {
           const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
           if (m.tipo === 'Gasto') g += v;
           else if (m.tipo === 'Ingreso') i += v;
@@ -1509,6 +1521,9 @@
       document.getElementById('reset-tc-bac').value = sumTC('Tarjeta BAC');
       document.getElementById('reset-tc-lafise').value = sumTC('Tarjeta Lafise');
       document.getElementById('reset-tc-credisiman').value = sumTC('Tarjeta Credisiman');
+      document.getElementById('reset-tc-bac-papa').value = sumTC('Tarjeta BAC', 'Papá');
+      document.getElementById('reset-tc-lafise-papa').value = sumTC('Tarjeta Lafise', 'Papá');
+      document.getElementById('reset-tc-credisiman-papa').value = sumTC('Tarjeta Credisiman', 'Papá');
       document.getElementById('reset-mama-cs').value = sumRet('Mamá');
       document.getElementById('reset-papa-cs').value = sumRet('Papá');
     }
@@ -1547,6 +1562,9 @@
       add('Gasto', 'Tarjeta BAC', val('reset-tc-bac'), 0);
       add('Gasto', 'Tarjeta Lafise', val('reset-tc-lafise'), 0);
       add('Gasto', 'Tarjeta Credisiman', val('reset-tc-credisiman'), 0);
+      add('Gasto', 'Tarjeta BAC', val('reset-tc-bac-papa'), 0, 'Papá', 'Dinero Papá', 'Saldo inicial Papá');
+      add('Gasto', 'Tarjeta Lafise', val('reset-tc-lafise-papa'), 0, 'Papá', 'Dinero Papá', 'Saldo inicial Papá');
+      add('Gasto', 'Tarjeta Credisiman', val('reset-tc-credisiman-papa'), 0, 'Papá', 'Dinero Papá', 'Saldo inicial Papá');
 
       movimientos = nuevos;
       saveLocalState();
