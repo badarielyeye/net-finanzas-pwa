@@ -459,6 +459,14 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Papá (C$ en BAC C$)</label>
               <input id="reset-papa-cs" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
             </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Mamá (USD en BAC USD)</label>
+              <input id="reset-mama-usd" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-sm font-bold focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Papá (USD en BAC USD)</label>
+              <input id="reset-papa-usd" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
+            </div>
           </div>
 
           <button type="button" onclick="aplicarResetInicial()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.99]">
@@ -1503,10 +1511,11 @@
         });
         return Number((g - i).toFixed(2));
       };
-      const sumRet = (resp) => {
+      const sumRet = (resp, cuenta = 'BAC C$', isUSD = false) => {
+        const col = isUSD ? 'montoUSD' : 'montoCS';
         let t = 0, g = 0;
-        movimientos.filter(m => cuentasBancoIds.includes(m.cuenta) && m.responsable === resp).forEach(m => {
-          const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
+        movimientos.filter(m => m.cuenta === cuenta && m.responsable === resp).forEach(m => {
+          const v = Number(m[col] || 0);
           if (m.tipo === 'Tránsito') t += v;
           else if (m.tipo === 'Gasto') g += v;
         });
@@ -1524,8 +1533,10 @@
       document.getElementById('reset-tc-bac-papa').value = sumTC('Tarjeta BAC', 'Papá');
       document.getElementById('reset-tc-lafise-papa').value = sumTC('Tarjeta Lafise', 'Papá');
       document.getElementById('reset-tc-credisiman-papa').value = sumTC('Tarjeta Credisiman', 'Papá');
-      document.getElementById('reset-mama-cs').value = sumRet('Mamá');
-      document.getElementById('reset-papa-cs').value = sumRet('Papá');
+      document.getElementById('reset-mama-cs').value = sumRet('Mamá', 'BAC C$', false);
+      document.getElementById('reset-papa-cs').value = sumRet('Papá', 'BAC C$', false);
+      document.getElementById('reset-mama-usd').value = sumRet('Mamá', 'BAC USD', true);
+      document.getElementById('reset-papa-usd').value = sumRet('Papá', 'BAC USD', true);
     }
 
     function aplicarResetInicial() {
@@ -1551,11 +1562,16 @@
       const mamaCS = val('reset-mama-cs');
       const papaCS = val('reset-papa-cs');
       const bacPropioCS = Math.max(0, val('reset-bac-cs') - mamaCS - papaCS);
+      const mamaUSD = val('reset-mama-usd');
+      const papaUSD = val('reset-papa-usd');
+      const bacPropioUSD = Math.max(0, val('reset-bac-usd') - mamaUSD - papaUSD);
 
       add('Ingreso', 'BAC C$', bacPropioCS, 0);
       add('Tránsito', 'BAC C$', mamaCS, 0, 'Mamá', 'Dinero Mamá', 'Fondo retenido inicial Mamá');
       add('Tránsito', 'BAC C$', papaCS, 0, 'Papá', 'Dinero Papá', 'Fondo retenido inicial Papá');
-      add('Ingreso', 'BAC USD', 0, val('reset-bac-usd'));
+      add('Ingreso', 'BAC USD', 0, bacPropioUSD);
+      add('Tránsito', 'BAC USD', 0, mamaUSD, 'Mamá', 'Dinero Mamá', 'Fondo retenido inicial Mamá USD');
+      add('Tránsito', 'BAC USD', 0, papaUSD, 'Papá', 'Dinero Papá', 'Fondo retenido inicial Papá USD');
       add('Ingreso', 'Lafise C$', val('reset-lafise-cs'), 0);
       add('Ingreso', 'Efectivo', val('reset-efectivo-cs'), 0);
       add('Ingreso', 'Efectivo $', 0, val('reset-efectivo-usd'));
