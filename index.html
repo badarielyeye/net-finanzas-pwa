@@ -545,10 +545,22 @@
               </button>
             </div>
           </div>
+        <div class="pt-1 pb-2 text-center">
+          <button type="button" onclick="buscarActualizacionPWA()" class="text-xs font-medium text-slate-400 hover:text-slate-600 underline underline-offset-2 transition-colors">
+            Buscar actualización
+          </button>
         </div>
       </section>
 
     </main>
+
+    <!-- BANNER DISCRETO DE ACTUALIZACIÓN PWA -->
+    <div id="pwa-update-banner" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-medium shadow-lg backdrop-blur-md">
+      <span>Nueva versión disponible</span>
+      <button type="button" onclick="aplicarActualizacionPWA()" class="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold transition-colors">
+        Actualizar
+      </button>
+    </div>
 
     <!-- BOTÓN FLOTANTE (+) -->
     <button id="fab-add" onclick="openModal()"
@@ -1591,8 +1603,68 @@
     }
 
     // Inicializar
+    let swReg = null;
+    let swWaiting = null;
+    let swReloading = false;
+
+    function showUpdateBanner(worker) {
+      swWaiting = worker;
+      const banner = document.getElementById('pwa-update-banner');
+      if (banner) banner.classList.remove('hidden');
+    }
+
+    function aplicarActualizacionPWA() {
+      if (swWaiting) {
+        swWaiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    }
+
+    async function buscarActualizacionPWA() {
+      if (!swReg) {
+        showToast('Estás en la última versión');
+        return;
+      }
+      try {
+        await swReg.update();
+        if (swReg.waiting) {
+          showUpdateBanner(swReg.waiting);
+        } else if (!swReg.installing) {
+          showToast('Estás en la última versión');
+        }
+      } catch {
+        showToast('Estás en la última versión');
+      }
+    }
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.includes('googleusercontent.com')) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloading) return;
+        swReloading = true;
+        location.reload();
+      });
+
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        swReg = reg;
+        if (reg.waiting) showUpdateBanner(reg.waiting);
+
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBanner(nw);
+            }
+          });
+        });
+
+        reg.update().catch(() => {});
+      }).catch(() => {});
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && swReg) {
+          swReg.update().catch(() => {});
+        }
+      });
     }
     loadLocalState();
     calcularYRenderizar();
