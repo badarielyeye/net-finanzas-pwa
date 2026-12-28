@@ -1,4 +1,4 @@
-const CACHE_NAME = 'net-v8';
+const CACHE_NAME = 'net-v9';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
@@ -15,6 +15,17 @@ self.addEventListener('message', (e) => {
   }
 });
 self.addEventListener('fetch', (e) => {
-  // Network-first: siempre prioriza datos frescos de Apps Script
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  const url = new URL(e.request.url);
+  if (
+    e.request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.endsWith('/exec') ||
+    e.request.cache === 'no-store' ||
+    e.request.mode === 'no-cors'
+  ) {
+    return;
+  }
+  e.respondWith(
+    fetch(e.request).catch(async () => (await caches.match(e.request)) || Response.error())
+  );
 });
