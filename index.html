@@ -220,6 +220,20 @@
           <div id="presupuesto-bars" class="space-y-4"></div>
         </div>
 
+        <!-- GRÁFICO DE PASTEL: EN QUÉ SE GASTA MÁS -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-soft p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">¿En qué se gasta más?</h2>
+              <p class="text-xs text-slate-500">Distribución de gastos por categoría</p>
+            </div>
+            <span id="pie-total-gastos" class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">C$ 0.00</span>
+          </div>
+          <div id="pie-gastos-container" class="flex flex-col sm:flex-row items-center gap-5">
+            <svg id="pie-gastos-svg" viewBox="0 0 120 120" class="w-36 h-36 shrink-0 -rotate-90"></svg>
+            <div id="pie-gastos-legend" class="w-full space-y-1.5 text-xs"></div>
+          </div>
+        </div>
       </section>
 
       <!-- ===================================================== -->
@@ -669,31 +683,53 @@
               <option value="Tarjeta Credisiman">Tarjeta Credisiman</option>
             </select>
           </div>
-          <div id="f-cat-wrap">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
-            <select id="f-cat" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500">
-              <option value="Almuerzo">Almuerzo</option>
-              <option value="Salidas Fin de Semana">Salidas Fin de Semana</option>
-              <option value="Salida Novia">Salida Novia</option>
-              <option value="Aporte Casa">Aporte Casa</option>
-              <option value="Salario">Salario</option>
-              <option value="GoMarcas">GoMarcas</option>
-              <option value="Transporte / Gasolina">Transporte / Gasolina</option>
-              <option value="Supermercado">Supermercado</option>
-              <option value="Salud / Farmacia">Salud / Farmacia</option>
-              <option value="Servicios / Internet">Servicios / Internet</option>
-              <option value="Suscripciones">Suscripciones</option>
-              <option value="Préstamo BAC">Préstamo BAC</option>
-              <option value="Entretenimiento">Entretenimiento</option>
-              <option value="Ropa / Personal">Ropa / Personal</option>
-              <option value="Educación / Cursos">Educación / Cursos</option>
-              <option value="Regalos">Regalos</option>
-              <option value="Dinero Mamá">Dinero Mamá</option>
-              <option value="Dinero Papá">Dinero Papá</option>
-              <option value="Ajuste Saldo">Ajuste Saldo</option>
-              <option value="Pago Tarjeta">Pago Tarjeta</option>
-              <option value="Otros">Otros</option>
-            </select>
+          <div id="f-cat-wrap" class="space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-600">Categoría</label>
+                <button type="button" onclick="toggleNewCatRow()" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">+ Nueva</button>
+              </div>
+              <select id="f-cat" onchange="renderSubcatOptions()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500">
+                <option value="Almuerzo">Almuerzo</option>
+                <option value="Salidas Fin de Semana">Salidas Fin de Semana</option>
+                <option value="Salida Novia">Salida Novia</option>
+                <option value="Aporte Casa">Aporte Casa</option>
+                <option value="Salario">Salario</option>
+                <option value="GoMarcas">GoMarcas</option>
+                <option value="Transporte / Gasolina">Transporte / Gasolina</option>
+                <option value="Supermercado">Supermercado</option>
+                <option value="Salud / Farmacia">Salud / Farmacia</option>
+                <option value="Servicios / Internet">Servicios / Internet</option>
+                <option value="Suscripciones">Suscripciones</option>
+                <option value="Préstamo BAC">Préstamo BAC</option>
+                <option value="Entretenimiento">Entretenimiento</option>
+                <option value="Ropa / Personal">Ropa / Personal</option>
+                <option value="Educación / Cursos">Educación / Cursos</option>
+                <option value="Regalos">Regalos</option>
+                <option value="Dinero Mamá">Dinero Mamá</option>
+                <option value="Dinero Papá">Dinero Papá</option>
+                <option value="Ajuste Saldo">Ajuste Saldo</option>
+                <option value="Pago Tarjeta">Pago Tarjeta</option>
+                <option value="Otros">Otros</option>
+              </select>
+              <div id="new-cat-row" class="hidden flex items-center gap-2 mt-2">
+                <input id="new-cat-input" type="text" placeholder="Nombre de nueva categoría" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-emerald-500" />
+                <button type="button" onclick="agregarCategoriaPredeterminada()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Agregar</button>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-600">Subcategoría (opcional)</label>
+                <button type="button" onclick="toggleNewSubcatRow()" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">+ Nueva</button>
+              </div>
+              <select id="f-subcat" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500">
+                <option value="">Sin subcategoría</option>
+              </select>
+              <div id="new-subcat-row" class="hidden flex items-center gap-2 mt-2">
+                <input id="new-subcat-input" type="text" placeholder="Nombre de nueva subcategoría" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-emerald-500" />
+                <button type="button" onclick="agregarSubcategoria()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Agregar</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -805,6 +841,10 @@
       return API_TOKEN;
     }
 
+    let customCategorias = [];
+    let customSubcategorias = {};
+    let editingMovId = null;
+
     function saveLocalState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -813,7 +853,9 @@
           movimientos,
           presupuestosConfig,
           gastosFijosExtra,
-          metasAhorro
+          metasAhorro,
+          customCategorias,
+          customSubcategorias
         }));
       } catch (_) {}
     }
@@ -837,6 +879,11 @@
         }
         if (Array.isArray(data.gastosFijosExtra)) gastosFijosExtra = data.gastosFijosExtra;
         if (Array.isArray(data.metasAhorro)) metasAhorro = data.metasAhorro;
+        if (Array.isArray(data.customCategorias)) customCategorias = data.customCategorias;
+        if (data.customSubcategorias && typeof data.customSubcategorias === 'object') {
+          customSubcategorias = data.customSubcategorias;
+        }
+        syncCategoriasSelect();
       } catch (_) {}
     }
 
@@ -1015,8 +1062,61 @@
 
       // 4. Semáforo de Presupuesto Mensual
       renderPresupuestos();
+      renderPieGastos();
       // 5. Movimientos
       renderMovimientos();
+    }
+
+    function renderPieGastos() {
+      const svg = document.getElementById('pie-gastos-svg');
+      const legend = document.getElementById('pie-gastos-legend');
+      const totalEl = document.getElementById('pie-total-gastos');
+      if (!svg || !legend || !totalEl) return;
+
+      const porCat = {};
+      let total = 0;
+      movimientos.filter(m => m.tipo === 'Gasto').forEach(m => {
+        const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
+        if (v <= 0) return;
+        const cat = m.categoria || 'Otros';
+        porCat[cat] = (porCat[cat] || 0) + v;
+        total += v;
+      });
+
+      totalEl.textContent = fmtCS(total);
+      const entries = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0 || total <= 0) {
+        svg.innerHTML = '<circle cx="60" cy="60" r="46" fill="none" stroke="#e2e8f0" stroke-width="18" />';
+        legend.innerHTML = '<p class="text-slate-400 text-center sm:text-left">Sin gastos registrados aún.</p>';
+        return;
+      }
+
+      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899', '#64748b'];
+      const r = 46;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+      let svgHtml = '';
+      let legHtml = '';
+
+      entries.slice(0, 7).forEach(([cat, val], idx) => {
+        const pct = (val / total) * 100;
+        const dash = (val / total) * circ;
+        const color = colors[idx % colors.length];
+        svgHtml += `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="-${offset}" />`;
+        offset += dash;
+        legHtml += `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="font-semibold text-slate-700 truncate">${cat}</span>
+            </div>
+            <span class="font-bold text-slate-900 shrink-0">${pct.toFixed(0)}% · ${fmtCS(val)}</span>
+          </div>
+        `;
+      });
+
+      svg.innerHTML = svgHtml;
+      legend.innerHTML = legHtml;
     }
 
     function setToggleUI(id, isPendiente) {
@@ -1124,9 +1224,15 @@
                 </div>
               </div>
             </div>
-            <div class="text-right shrink-0">
-              <p class="text-sm font-extrabold ${montoColor}">${signo} ${montoStr}</p>
-              <p class="text-[10px] text-slate-400">${m.categoria}</p>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right">
+                <p class="text-sm font-extrabold ${montoColor}">${signo} ${montoStr}</p>
+                <p class="text-[10px] text-slate-400">${m.categoria}${m.subcategoria ? ' · ' + m.subcategoria : ''}</p>
+              </div>
+              <button type="button" onclick="editarMovimiento(${m.id})" title="Editar movimiento"
+                      class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
+                ✏️
+              </button>
             </div>
           </div>
         `;
@@ -1216,13 +1322,111 @@
       p.addEventListener('click', () => setActionPill(p.dataset.action));
     });
 
+    function syncCategoriasSelect() {
+      const sel = document.getElementById('f-cat');
+      if (!sel) return;
+      customCategorias.forEach(cat => {
+        if (!Array.from(sel.options).some(o => o.value === cat)) {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          sel.appendChild(opt);
+        }
+      });
+    }
+
+    function toggleNewCatRow() {
+      document.getElementById('new-cat-row').classList.toggle('hidden');
+    }
+
+    function agregarCategoriaPredeterminada() {
+      const inp = document.getElementById('new-cat-input');
+      const cat = inp.value.trim();
+      if (!cat) return;
+      if (!customCategorias.includes(cat)) customCategorias.push(cat);
+      syncCategoriasSelect();
+      document.getElementById('f-cat').value = cat;
+      inp.value = '';
+      document.getElementById('new-cat-row').classList.add('hidden');
+      renderSubcatOptions();
+      saveLocalState();
+      showToast(`Categoría "${cat}" agregada`);
+    }
+
+    function renderSubcatOptions() {
+      const cat = document.getElementById('f-cat').value;
+      const sel = document.getElementById('f-subcat');
+      if (!sel) return;
+      const list = customSubcategorias[cat] || [];
+      sel.innerHTML = '<option value="">Sin subcategoría</option>' +
+        list.map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+
+    function toggleNewSubcatRow() {
+      document.getElementById('new-subcat-row').classList.toggle('hidden');
+    }
+
+    function agregarSubcategoria() {
+      const cat = document.getElementById('f-cat').value;
+      const inp = document.getElementById('new-subcat-input');
+      const sub = inp.value.trim();
+      if (!sub) return;
+      if (!customSubcategorias[cat]) customSubcategorias[cat] = [];
+      if (!customSubcategorias[cat].includes(sub)) customSubcategorias[cat].push(sub);
+      renderSubcatOptions();
+      document.getElementById('f-subcat').value = sub;
+      inp.value = '';
+      document.getElementById('new-subcat-row').classList.add('hidden');
+      saveLocalState();
+      showToast(`Subcategoría "${sub}" agregada`);
+    }
+
     function openModal() {
+      editingMovId = null;
       document.getElementById('f-fecha').value = new Date().toISOString().split('T')[0];
       setActionPill('Gasto');
+      syncCategoriasSelect();
+      renderSubcatOptions();
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function editarMovimiento(id) {
+      const m = movimientos.find(x => x.id === id);
+      if (!m) return;
+      editingMovId = id;
+      document.getElementById('f-fecha').value = m.fecha;
+      setActionPill(m.tipo);
+      document.getElementById('f-resp').value = m.responsable || 'Yo';
+      document.getElementById('f-cuenta').value = m.cuenta;
+      syncCategoriasSelect();
+      const catSel = document.getElementById('f-cat');
+      if (m.categoria && !Array.from(catSel.options).some(o => o.value === m.categoria)) {
+        const opt = document.createElement('option');
+        opt.value = m.categoria;
+        opt.textContent = m.categoria;
+        catSel.appendChild(opt);
+      }
+      catSel.value = m.categoria || 'Otros';
+      renderSubcatOptions();
+      if (m.subcategoria) {
+        const subSel = document.getElementById('f-subcat');
+        if (!Array.from(subSel.options).some(o => o.value === m.subcategoria)) {
+          const opt = document.createElement('option');
+          opt.value = m.subcategoria;
+          opt.textContent = m.subcategoria;
+          subSel.appendChild(opt);
+        }
+        subSel.value = m.subcategoria;
+      }
+      const esUSD = Number(m.montoUSD) > 0;
+      document.getElementById('f-moneda').value = esUSD ? 'USD' : 'CS';
+      document.getElementById('f-monto').value = esUSD ? m.montoUSD : m.montoCS;
+      document.getElementById('f-concepto').value = m.concepto || '';
       document.getElementById('modal-overlay').classList.remove('hidden');
     }
 
     function closeModal() {
+      editingMovId = null;
       document.getElementById('modal-overlay').classList.add('hidden');
       document.getElementById('form-mov').reset();
     }
@@ -1241,6 +1445,7 @@
       const cuenta = document.getElementById('f-cuenta').value;
       const tarjetaDest = document.getElementById('f-tarjeta-dest').value;
       const cat = document.getElementById('f-cat').value;
+      const subcat = document.getElementById('f-subcat').value || '';
       const moneda = document.getElementById('f-moneda').value;
       const monto = parseFloat(document.getElementById('f-monto').value) || 0;
       const concepto = document.getElementById('f-concepto').value.trim();
@@ -1250,6 +1455,29 @@
       const montoCS = moneda === 'CS' ? monto : 0;
       const montoUSD = moneda === 'USD' ? monto : 0;
       let nextId = movimientos.length ? Math.max(...movimientos.map(m => m.id)) + 1 : 1;
+
+      if (editingMovId !== null) {
+        const idx = movimientos.findIndex(m => m.id === editingMovId);
+        if (idx !== -1) {
+          movimientos[idx] = {
+            ...movimientos[idx],
+            fecha,
+            tipo: currentAction,
+            categoria: cat,
+            subcategoria: subcat,
+            cuenta,
+            montoCS,
+            montoUSD,
+            responsable: resp,
+            concepto: concepto || cat
+          };
+        }
+        closeModal();
+        saveLocalState();
+        calcularYRenderizar();
+        showToast('Movimiento actualizado');
+        return;
+      }
 
       if (currentAction === 'Tránsito Papás') {
         movimientos.push({
@@ -1305,6 +1533,7 @@
           fecha,
           tipo: currentAction,
           categoria: cat,
+          subcategoria: subcat,
           cuenta,
           montoCS,
           montoUSD,
