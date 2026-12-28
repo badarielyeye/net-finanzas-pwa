@@ -785,25 +785,8 @@
       { categoria: 'Aporte Casa', limite: 4000, icon: '🏠' } // C$ 2,000 por quincena
     ];
 
-    // Datos iniciales ficticios coherentes con la lógica de separación
-    // (Fondos retenidos de banco/efectivo estrictamente separados de deudas de tarjetas)
-    let movimientos = [
-      { id: 1, fecha: '2026-12-10', tipo: 'Ingreso', categoria: 'Salario', cuenta: 'BAC C$', montoCS: 9192.57, montoUSD: 0, responsable: 'Yo', concepto: 'Quincena 1 (Neto)' },
-      { id: 2, fecha: '2026-12-11', tipo: 'Gasto', categoria: 'Aporte Casa', cuenta: 'BAC C$', montoCS: 2000.00, montoUSD: 0, responsable: 'Yo', concepto: 'Aporte Casa Quincena 1' },
-      { id: 3, fecha: '2026-12-12', tipo: 'Ingreso', categoria: 'Ajuste Saldo', cuenta: 'BAC USD', montoCS: 0, montoUSD: 128.89, responsable: 'Yo', concepto: 'Saldo inicial USD' },
-      { id: 4, fecha: '2026-12-13', tipo: 'Tránsito', categoria: 'Dinero Mamá', cuenta: 'BAC C$', montoCS: 250.00, montoUSD: 0, responsable: 'Mamá', concepto: 'Depósito uñas mamá' },
-      { id: 5, fecha: '2026-12-13', tipo: 'Tránsito', categoria: 'Dinero Mamá', cuenta: 'BAC USD', montoCS: 0, montoUSD: 10.00, responsable: 'Mamá', concepto: 'Depósito USD mamá' },
-      { id: 6, fecha: '2026-12-14', tipo: 'Gasto', categoria: 'Dinero Mamá', cuenta: 'BAC USD', montoCS: 0, montoUSD: 10.00, responsable: 'Mamá', concepto: 'Devolución USD a Mamá' },
-      { id: 7, fecha: '2026-12-15', tipo: 'Ingreso', categoria: 'Ajuste Saldo', cuenta: 'Lafise C$', montoCS: 2594.34, montoUSD: 0, responsable: 'Yo', concepto: 'Saldo inicial Lafise' },
-      { id: 8, fecha: '2026-12-18', tipo: 'Gasto', categoria: 'Almuerzo', cuenta: 'Efectivo', montoCS: 850.00, montoUSD: 0, responsable: 'Yo', concepto: 'Almuerzos de la semana' },
-      { id: 9, fecha: '2026-12-20', tipo: 'Ingreso', categoria: 'GoMarcas', cuenta: 'Efectivo', montoCS: 7500.00, montoUSD: 0, responsable: 'Yo', concepto: 'Ingreso GoMarcas día 20' },
-      { id: 10, fecha: '2026-12-21', tipo: 'Gasto', categoria: 'Dinero Papá', cuenta: 'Tarjeta BAC', montoCS: 6340.00, montoUSD: 0, responsable: 'Papá', concepto: 'Compra ferretería Papá' },
-      { id: 11, fecha: '2026-12-21', tipo: 'Gasto', categoria: 'Salidas Fin de Semana', cuenta: 'Tarjeta BAC', montoCS: 1250.00, montoUSD: 0, responsable: 'Yo', concepto: 'Salida amigos fin de semana' },
-      { id: 12, fecha: '2026-12-22', tipo: 'Gasto', categoria: 'Dinero Papá', cuenta: 'Tarjeta Lafise', montoCS: 8729.28, montoUSD: 0, responsable: 'Papá', concepto: 'Repuestos vehículo Papá' },
-      { id: 13, fecha: '2026-12-23', tipo: 'Gasto', categoria: 'Salida Novia', cuenta: 'Tarjeta BAC', montoCS: 980.00, montoUSD: 0, responsable: 'Yo', concepto: 'Cena aniversario' },
-      { id: 14, fecha: '2026-12-25', tipo: 'Ingreso', categoria: 'Salario', cuenta: 'BAC C$', montoCS: 8352.57, montoUSD: 0, responsable: 'Yo', concepto: 'Quincena 2 (Neto)' },
-      { id: 15, fecha: '2026-12-25', tipo: 'Gasto', categoria: 'Aporte Casa', cuenta: 'BAC C$', montoCS: 2000.00, montoUSD: 0, responsable: 'Yo', concepto: 'Aporte Casa Quincena 2' }
-    ];
+    // Movimientos reales se cargan desde localStorage o Google Sheets (/exec)
+    let movimientos = [];
 
     // Helpers de formato
     const fmtCS = (n) => `C$ ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -895,15 +878,17 @@
 
     async function syncFromServer() {
       if (!API_URL) return;
+      const sinCache = movimientos.length === 0;
+      if (sinCache) showToast('Sincronizando con Google Sheets...');
       try {
-        const res = await fetch(`${API_URL}?token=${encodeURIComponent(API_TOKEN)}`);
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(API_TOKEN)}`, { cache: 'no-store' });
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.movimientos)) {
           if (data.tasaCambio > 0) {
             tasaCambio = Number(data.tasaCambio);
             document.getElementById('tc-input').value = tasaCambio;
           }
-          if (data.movimientos.length) movimientos = data.movimientos;
+          movimientos = data.movimientos;
           const cfg = data.config || data;
           if (cfg.compromisos) Object.assign(compromisos, cfg.compromisos);
           if (Array.isArray(cfg.presupuestosConfig) && cfg.presupuestosConfig.length) presupuestosConfig = cfg.presupuestosConfig;
