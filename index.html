@@ -421,6 +421,26 @@
             Reintentar sincronización
           </button>
         </div>
+
+        <!-- CONEXIÓN / API TOKEN -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft space-y-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Conexión / API Token</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Guarda tu token de Apps Script para sincronizar este dispositivo.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="cfg-api-token" type="password" placeholder="Ingresa tu API Token"
+                   class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-emerald-500" />
+            <button type="button" onclick="toggleApiTokenVisibility()" id="btn-toggle-token"
+                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 transition-colors">
+              Mostrar
+            </button>
+            <button type="button" onclick="guardarApiToken()"
+                    class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors">
+              Guardar Token
+            </button>
+          </div>
+        </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
           <div class="flex items-center justify-between gap-2 mb-4">
             <div>
@@ -830,8 +850,29 @@
       if (t && t.trim()) {
         API_TOKEN = t.trim();
         localStorage.setItem('cfp_api_token', API_TOKEN);
+        const inp = document.getElementById('cfg-api-token');
+        if (inp) inp.value = API_TOKEN;
       }
       return API_TOKEN;
+    }
+
+    function toggleApiTokenVisibility() {
+      const inp = document.getElementById('cfg-api-token');
+      const btn = document.getElementById('btn-toggle-token');
+      if (!inp || !btn) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? 'Ocultar' : 'Mostrar';
+    }
+
+    function guardarApiToken() {
+      const inp = document.getElementById('cfg-api-token');
+      if (!inp) return;
+      const val = inp.value.trim();
+      API_TOKEN = val;
+      localStorage.setItem('cfp_api_token', val);
+      showToast('Token guardado');
+      syncFromServer(true);
     }
 
     let customCategorias = [];
@@ -860,6 +901,8 @@
     }
 
     function loadLocalState() {
+      const tokInp = document.getElementById('cfg-api-token');
+      if (tokInp && API_TOKEN) tokInp.value = API_TOKEN;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
