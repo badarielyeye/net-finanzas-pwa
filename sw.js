@@ -1,4 +1,4 @@
-const CACHE_NAME = 'net-v4';
+const CACHE_NAME = 'net-v5';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });

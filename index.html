@@ -845,19 +845,25 @@
     let customSubcategorias = {};
     let editingMovId = null;
 
-    function saveLocalState() {
+    function saveLocalState(skipServerSync = false) {
+      const configPayload = {
+        tasaCambio,
+        compromisos,
+        presupuestosConfig,
+        gastosFijosExtra,
+        metasAhorro,
+        customCategorias,
+        customSubcategorias
+      };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          tasaCambio,
-          compromisos,
-          movimientos,
-          presupuestosConfig,
-          gastosFijosExtra,
-          metasAhorro,
-          customCategorias,
-          customSubcategorias
+          ...configPayload,
+          movimientos
         }));
       } catch (_) {}
+      if (!skipServerSync) {
+        syncPostToServer('save_config', { config: configPayload });
+      }
     }
 
     function loadLocalState() {
@@ -898,7 +904,15 @@
             document.getElementById('tc-input').value = tasaCambio;
           }
           if (data.movimientos.length) movimientos = data.movimientos;
-          saveLocalState();
+          const cfg = data.config || data;
+          if (cfg.compromisos) Object.assign(compromisos, cfg.compromisos);
+          if (Array.isArray(cfg.presupuestosConfig) && cfg.presupuestosConfig.length) presupuestosConfig = cfg.presupuestosConfig;
+          if (Array.isArray(cfg.gastosFijosExtra)) gastosFijosExtra = cfg.gastosFijosExtra;
+          if (Array.isArray(cfg.metasAhorro)) metasAhorro = cfg.metasAhorro;
+          if (Array.isArray(cfg.customCategorias)) customCategorias = cfg.customCategorias;
+          if (cfg.customSubcategorias && typeof cfg.customSubcategorias === 'object') customSubcategorias = cfg.customSubcategorias;
+          syncCategoriasSelect();
+          saveLocalState(true);
           calcularYRenderizar();
         }
       } catch (_) {}
@@ -1474,6 +1488,7 @@
         }
         closeModal();
         saveLocalState();
+        syncPostToServer('reset_inicial', { items: movimientos });
         calcularYRenderizar();
         showToast('Movimiento actualizado');
         return;
