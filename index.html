@@ -241,12 +241,15 @@
 
         <!-- GRÁFICO DE PASTEL: EN QUÉ SE GASTA MÁS -->
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-soft p-5">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between gap-2 mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">¿En qué se gasta más?</h2>
-              <p class="text-xs text-slate-500">Distribución de gastos por categoría</p>
+              <p class="text-xs text-slate-500">Solo tus gastos propios por categoría</p>
             </div>
-            <span id="pie-total-gastos" class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">C$ 0.00</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select id="pie-mes" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"></select>
+              <span id="pie-total-gastos" class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full whitespace-nowrap">C$ 0.00</span>
+            </div>
           </div>
           <div id="pie-gastos-container" class="flex flex-col sm:flex-row items-center gap-5">
             <svg id="pie-gastos-svg" viewBox="0 0 120 120" class="w-36 h-36 shrink-0 -rotate-90"></svg>
@@ -274,6 +277,7 @@
           </div>
           <!-- Filtros -->
           <div class="flex flex-wrap gap-2">
+            <select id="filter-mes" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"></select>
             <select id="filter-tipo" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500">
               <option value="Todos">Tipo: Todos</option>
               <option value="Ingreso">Ingreso</option>
@@ -1247,9 +1251,43 @@
 
       // 4. Semáforo de Presupuesto Mensual
       renderPresupuestos();
+      populateMonthSelectors();
       renderPieGastos();
       // 5. Movimientos
       renderMovimientos();
+    }
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatMonthLabel(ym) {
+      if (ym === 'Todos') return 'Todos los meses';
+      const [y, m] = ym.split('-');
+      const d = new Date(Number(y), Number(m) - 1, 1);
+      const txt = d.toLocaleDateString('es-NI', { month: 'short', year: 'numeric' });
+      return txt.charAt(0).toUpperCase() + txt.slice(1);
+    }
+
+    function populateMonthSelectors() {
+      const curYM = getCurrentMonthKey();
+      const mesesSet = new Set([curYM]);
+      movimientos.forEach(m => {
+        const ym = String(m.fecha || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(ym)) mesesSet.add(ym);
+      });
+      const meses = Array.from(mesesSet).sort().reverse();
+      const optsHtml = meses.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join('') +
+        `<option value="Todos">Todos los meses</option>`;
+
+      ['pie-mes', 'filter-mes'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.dataset.userSet ? sel.value : curYM;
+        sel.innerHTML = optsHtml;
+        sel.value = (prev === 'Todos' || meses.includes(prev)) ? prev : curYM;
+      });
     }
 
     function renderPieGastos() {
@@ -1258,15 +1296,19 @@
       const totalEl = document.getElementById('pie-total-gastos');
       if (!svg || !legend || !totalEl) return;
 
+      const fMes = (document.getElementById('pie-mes') && document.getElementById('pie-mes').value) || getCurrentMonthKey();
       const porCat = {};
       let total = 0;
-      movimientos.filter(m => m.tipo === 'Gasto').forEach(m => {
-        const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
-        if (v <= 0) return;
-        const cat = m.categoria || 'Otros';
-        porCat[cat] = (porCat[cat] || 0) + v;
-        total += v;
-      });
+      movimientos
+        .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo')
+        .filter(m => fMes === 'Todos' || String(m.fecha || '').slice(0, 7) === fMes)
+        .forEach(m => {
+          const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
+          if (v <= 0) return;
+          const cat = m.categoria || 'Otros';
+          porCat[cat] = (porCat[cat] || 0) + v;
+          total += v;
+        });
 
       totalEl.textContent = fmtCS(total);
       const entries = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
@@ -1351,10 +1393,12 @@
 
     function renderMovimientos() {
       const q = document.getElementById('mov-search').value.trim().toLowerCase();
+      const fMes = (document.getElementById('filter-mes') && document.getElementById('filter-mes').value) || getCurrentMonthKey();
       const fTipo = document.getElementById('filter-tipo').value;
       const fResp = document.getElementById('filter-resp').value;
 
       const filtrados = movimientos
+        .filter(m => fMes === 'Todos' || String(m.fecha || '').slice(0, 7) === fMes)
         .filter(m => fTipo === 'Todos' || m.tipo === fTipo)
         .filter(m => fResp === 'Todos' || m.responsable === fResp)
         .filter(m => !q || `${m.concepto} ${m.categoria} ${m.cuenta}`.toLowerCase().includes(q))
@@ -1762,6 +1806,8 @@
       }
     });
     document.getElementById('mov-search').addEventListener('input', renderMovimientos);
+    document.getElementById('filter-mes').addEventListener('change', (e) => { e.target.dataset.userSet = '1'; renderMovimientos(); });
+    document.getElementById('pie-mes').addEventListener('change', (e) => { e.target.dataset.userSet = '1'; renderPieGastos(); });
     document.getElementById('filter-tipo').addEventListener('change', renderMovimientos);
     document.getElementById('filter-resp').addEventListener('change', renderMovimientos);
 
