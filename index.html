@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -220,20 +220,6 @@
           <div id="presupuesto-bars" class="space-y-4"></div>
         </div>
 
-        <!-- GRÁFICO DE PASTEL: EN QUÉ SE GASTA MÁS -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-soft p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">¿En qué se gasta más?</h2>
-              <p class="text-xs text-slate-500">Distribución de gastos por categoría</p>
-            </div>
-            <span id="pie-total-gastos" class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">C$ 0.00</span>
-          </div>
-          <div id="pie-gastos-container" class="flex flex-col sm:flex-row items-center gap-5">
-            <svg id="pie-gastos-svg" viewBox="0 0 120 120" class="w-36 h-36 shrink-0 -rotate-90"></svg>
-            <div id="pie-gastos-legend" class="w-full space-y-1.5 text-xs"></div>
-          </div>
-        </div>
       </section>
 
       <!-- ===================================================== -->
@@ -411,35 +397,9 @@
       <!-- PESTAÑA 4: REINICIAR DESDE 0                          -->
       <!-- ===================================================== -->
       <section id="tab-config" class="hidden space-y-5">
-        <!-- DIAGNÓSTICO DE SINCRONIZACIÓN -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <h2 class="text-sm font-bold text-slate-900">Sincronización (Google Sheets)</h2>
-            <p id="sync-diag-status" class="text-xs text-slate-500 truncate mt-0.5">Pendiente de verificar...</p>
-          </div>
-          <button type="button" onclick="syncFromServer(true)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition-colors">
-            Reintentar sincronización
-          </button>
-        </div>
-
-        <!-- CONEXIÓN / API TOKEN -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft space-y-2.5">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Conexión / API Token</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Guarda tu token de Apps Script para sincronizar este dispositivo.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="cfg-api-token" type="password" placeholder="Ingresa tu API Token"
-                   class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:border-emerald-500" />
-            <button type="button" onclick="toggleApiTokenVisibility()" id="btn-toggle-token"
-                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 transition-colors">
-              Mostrar
-            </button>
-            <button type="button" onclick="guardarApiToken()"
-                    class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors">
-              Guardar Token
-            </button>
-          </div>
+        <div id="sync-diag-banner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 space-y-1">
+          <p class="font-bold">Diagnóstico de Sincronización</p>
+          <pre id="sync-diag-pre" class="whitespace-pre-wrap break-all font-mono text-[11px] bg-white/80 p-2 rounded-lg border border-rose-100"></pre>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
           <div class="flex items-center justify-between gap-2 mb-4">
@@ -484,32 +444,12 @@
               <input id="reset-tc-credisiman" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-rose-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta BAC (Deuda Papá C$)</label>
-              <input id="reset-tc-bac-papa" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta Lafise (Deuda Papá C$)</label>
-              <input id="reset-tc-lafise-papa" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta Credisiman (Deuda Papá C$)</label>
-              <input id="reset-tc-credisiman-papa" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
-            </div>
-            <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Mamá (C$ en BAC C$)</label>
               <input id="reset-mama-cs" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-sm font-bold focus:outline-none focus:border-amber-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Papá (C$ en BAC C$)</label>
               <input id="reset-papa-cs" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Mamá (USD en BAC USD)</label>
-              <input id="reset-mama-usd" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-amber-50 border border-amber-200 rounded-xl text-sm font-bold focus:outline-none focus:border-amber-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo Retenido Papá (USD en BAC USD)</label>
-              <input id="reset-papa-usd" type="number" step="0.01" value="0" class="w-full px-3 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500" />
             </div>
           </div>
 
@@ -589,22 +529,10 @@
               </button>
             </div>
           </div>
-        <div class="pt-2 pb-24 md:pb-4 text-center">
-          <button type="button" onclick="buscarActualizacionPWA()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 bg-slate-100/80 hover:bg-slate-200/70 transition-colors">
-            Buscar actualización
-          </button>
         </div>
       </section>
 
     </main>
-
-    <!-- BANNER DISCRETO DE ACTUALIZACIÓN PWA -->
-    <div id="pwa-update-banner" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-medium shadow-lg backdrop-blur-md">
-      <span>Nueva versión disponible</span>
-      <button type="button" onclick="aplicarActualizacionPWA()" class="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold transition-colors">
-        Actualizar
-      </button>
-    </div>
 
     <!-- BOTÓN FLOTANTE (+) -->
     <button id="fab-add" onclick="openModal()"
@@ -713,53 +641,31 @@
               <option value="Tarjeta Credisiman">Tarjeta Credisiman</option>
             </select>
           </div>
-          <div id="f-cat-wrap" class="space-y-2.5">
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-semibold text-slate-600">Categoría</label>
-                <button type="button" onclick="toggleNewCatRow()" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">+ Nueva</button>
-              </div>
-              <select id="f-cat" onchange="renderSubcatOptions()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500">
-                <option value="Almuerzo">Almuerzo</option>
-                <option value="Salidas Fin de Semana">Salidas Fin de Semana</option>
-                <option value="Salida Novia">Salida Novia</option>
-                <option value="Aporte Casa">Aporte Casa</option>
-                <option value="Salario">Salario</option>
-                <option value="GoMarcas">GoMarcas</option>
-                <option value="Transporte / Gasolina">Transporte / Gasolina</option>
-                <option value="Supermercado">Supermercado</option>
-                <option value="Salud / Farmacia">Salud / Farmacia</option>
-                <option value="Servicios / Internet">Servicios / Internet</option>
-                <option value="Suscripciones">Suscripciones</option>
-                <option value="Préstamo BAC">Préstamo BAC</option>
-                <option value="Entretenimiento">Entretenimiento</option>
-                <option value="Ropa / Personal">Ropa / Personal</option>
-                <option value="Educación / Cursos">Educación / Cursos</option>
-                <option value="Regalos">Regalos</option>
-                <option value="Dinero Mamá">Dinero Mamá</option>
-                <option value="Dinero Papá">Dinero Papá</option>
-                <option value="Ajuste Saldo">Ajuste Saldo</option>
-                <option value="Pago Tarjeta">Pago Tarjeta</option>
-                <option value="Otros">Otros</option>
-              </select>
-              <div id="new-cat-row" class="hidden flex items-center gap-2 mt-2">
-                <input id="new-cat-input" type="text" placeholder="Nombre de nueva categoría" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-emerald-500" />
-                <button type="button" onclick="agregarCategoriaPredeterminada()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Agregar</button>
-              </div>
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-semibold text-slate-600">Subcategoría (opcional)</label>
-                <button type="button" onclick="toggleNewSubcatRow()" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">+ Nueva</button>
-              </div>
-              <select id="f-subcat" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500">
-                <option value="">Sin subcategoría</option>
-              </select>
-              <div id="new-subcat-row" class="hidden flex items-center gap-2 mt-2">
-                <input id="new-subcat-input" type="text" placeholder="Nombre de nueva subcategoría" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-emerald-500" />
-                <button type="button" onclick="agregarSubcategoria()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Agregar</button>
-              </div>
-            </div>
+          <div id="f-cat-wrap">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
+            <select id="f-cat" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-emerald-500">
+              <option value="Almuerzo">Almuerzo</option>
+              <option value="Salidas Fin de Semana">Salidas Fin de Semana</option>
+              <option value="Salida Novia">Salida Novia</option>
+              <option value="Aporte Casa">Aporte Casa</option>
+              <option value="Salario">Salario</option>
+              <option value="GoMarcas">GoMarcas</option>
+              <option value="Transporte / Gasolina">Transporte / Gasolina</option>
+              <option value="Supermercado">Supermercado</option>
+              <option value="Salud / Farmacia">Salud / Farmacia</option>
+              <option value="Servicios / Internet">Servicios / Internet</option>
+              <option value="Suscripciones">Suscripciones</option>
+              <option value="Préstamo BAC">Préstamo BAC</option>
+              <option value="Entretenimiento">Entretenimiento</option>
+              <option value="Ropa / Personal">Ropa / Personal</option>
+              <option value="Educación / Cursos">Educación / Cursos</option>
+              <option value="Regalos">Regalos</option>
+              <option value="Dinero Mamá">Dinero Mamá</option>
+              <option value="Dinero Papá">Dinero Papá</option>
+              <option value="Ajuste Saldo">Ajuste Saldo</option>
+              <option value="Pago Tarjeta">Pago Tarjeta</option>
+              <option value="Otros">Otros</option>
+            </select>
           </div>
         </div>
 
@@ -815,8 +721,25 @@
       { categoria: 'Aporte Casa', limite: 4000, icon: '🏠' } // C$ 2,000 por quincena
     ];
 
-    // Movimientos reales se cargan desde localStorage o Google Sheets (/exec)
-    let movimientos = [];
+    // Datos iniciales ficticios coherentes con la lógica de separación
+    // (Fondos retenidos de banco/efectivo estrictamente separados de deudas de tarjetas)
+    let movimientos = [
+      { id: 1, fecha: '2026-12-10', tipo: 'Ingreso', categoria: 'Salario', cuenta: 'BAC C$', montoCS: 9192.57, montoUSD: 0, responsable: 'Yo', concepto: 'Quincena 1 (Neto)' },
+      { id: 2, fecha: '2026-12-11', tipo: 'Gasto', categoria: 'Aporte Casa', cuenta: 'BAC C$', montoCS: 2000.00, montoUSD: 0, responsable: 'Yo', concepto: 'Aporte Casa Quincena 1' },
+      { id: 3, fecha: '2026-12-12', tipo: 'Ingreso', categoria: 'Ajuste Saldo', cuenta: 'BAC USD', montoCS: 0, montoUSD: 128.89, responsable: 'Yo', concepto: 'Saldo inicial USD' },
+      { id: 4, fecha: '2026-12-13', tipo: 'Tránsito', categoria: 'Dinero Mamá', cuenta: 'BAC C$', montoCS: 250.00, montoUSD: 0, responsable: 'Mamá', concepto: 'Depósito uñas mamá' },
+      { id: 5, fecha: '2026-12-13', tipo: 'Tránsito', categoria: 'Dinero Mamá', cuenta: 'BAC USD', montoCS: 0, montoUSD: 10.00, responsable: 'Mamá', concepto: 'Depósito USD mamá' },
+      { id: 6, fecha: '2026-12-14', tipo: 'Gasto', categoria: 'Dinero Mamá', cuenta: 'BAC USD', montoCS: 0, montoUSD: 10.00, responsable: 'Mamá', concepto: 'Devolución USD a Mamá' },
+      { id: 7, fecha: '2026-12-15', tipo: 'Ingreso', categoria: 'Ajuste Saldo', cuenta: 'Lafise C$', montoCS: 2594.34, montoUSD: 0, responsable: 'Yo', concepto: 'Saldo inicial Lafise' },
+      { id: 8, fecha: '2026-12-18', tipo: 'Gasto', categoria: 'Almuerzo', cuenta: 'Efectivo', montoCS: 850.00, montoUSD: 0, responsable: 'Yo', concepto: 'Almuerzos de la semana' },
+      { id: 9, fecha: '2026-12-20', tipo: 'Ingreso', categoria: 'GoMarcas', cuenta: 'Efectivo', montoCS: 7500.00, montoUSD: 0, responsable: 'Yo', concepto: 'Ingreso GoMarcas día 20' },
+      { id: 10, fecha: '2026-12-21', tipo: 'Gasto', categoria: 'Dinero Papá', cuenta: 'Tarjeta BAC', montoCS: 6340.00, montoUSD: 0, responsable: 'Papá', concepto: 'Compra ferretería Papá' },
+      { id: 11, fecha: '2026-12-21', tipo: 'Gasto', categoria: 'Salidas Fin de Semana', cuenta: 'Tarjeta BAC', montoCS: 1250.00, montoUSD: 0, responsable: 'Yo', concepto: 'Salida amigos fin de semana' },
+      { id: 12, fecha: '2026-12-22', tipo: 'Gasto', categoria: 'Dinero Papá', cuenta: 'Tarjeta Lafise', montoCS: 8729.28, montoUSD: 0, responsable: 'Papá', concepto: 'Repuestos vehículo Papá' },
+      { id: 13, fecha: '2026-12-23', tipo: 'Gasto', categoria: 'Salida Novia', cuenta: 'Tarjeta BAC', montoCS: 980.00, montoUSD: 0, responsable: 'Yo', concepto: 'Cena aniversario' },
+      { id: 14, fecha: '2026-12-25', tipo: 'Ingreso', categoria: 'Salario', cuenta: 'BAC C$', montoCS: 8352.57, montoUSD: 0, responsable: 'Yo', concepto: 'Quincena 2 (Neto)' },
+      { id: 15, fecha: '2026-12-25', tipo: 'Gasto', categoria: 'Aporte Casa', cuenta: 'BAC C$', montoCS: 2000.00, montoUSD: 0, responsable: 'Yo', concepto: 'Aporte Casa Quincena 2' }
+    ];
 
     // Helpers de formato
     const fmtCS = (n) => `C$ ${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -850,59 +773,24 @@
       if (t && t.trim()) {
         API_TOKEN = t.trim();
         localStorage.setItem('cfp_api_token', API_TOKEN);
-        const inp = document.getElementById('cfg-api-token');
-        if (inp) inp.value = API_TOKEN;
       }
       return API_TOKEN;
     }
 
-    function toggleApiTokenVisibility() {
-      const inp = document.getElementById('cfg-api-token');
-      const btn = document.getElementById('btn-toggle-token');
-      if (!inp || !btn) return;
-      const isPass = inp.type === 'password';
-      inp.type = isPass ? 'text' : 'password';
-      btn.textContent = isPass ? 'Ocultar' : 'Mostrar';
-    }
-
-    function guardarApiToken() {
-      const inp = document.getElementById('cfg-api-token');
-      if (!inp) return;
-      const val = inp.value.trim();
-      API_TOKEN = val;
-      localStorage.setItem('cfp_api_token', val);
-      showToast('Token guardado');
-      syncFromServer(true);
-    }
-
-    let customCategorias = [];
-    let customSubcategorias = {};
-    let editingMovId = null;
-
-    function saveLocalState(skipServerSync = false) {
-      const configPayload = {
-        tasaCambio,
-        compromisos,
-        presupuestosConfig,
-        gastosFijosExtra,
-        metasAhorro,
-        customCategorias,
-        customSubcategorias
-      };
+    function saveLocalState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          ...configPayload,
-          movimientos
+          tasaCambio,
+          compromisos,
+          movimientos,
+          presupuestosConfig,
+          gastosFijosExtra,
+          metasAhorro
         }));
       } catch (_) {}
-      if (!skipServerSync) {
-        syncPostToServer('save_config', { config: configPayload });
-      }
     }
 
     function loadLocalState() {
-      const tokInp = document.getElementById('cfg-api-token');
-      if (tokInp && API_TOKEN) tokInp.value = API_TOKEN;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
@@ -921,91 +809,64 @@
         }
         if (Array.isArray(data.gastosFijosExtra)) gastosFijosExtra = data.gastosFijosExtra;
         if (Array.isArray(data.metasAhorro)) metasAhorro = data.metasAhorro;
-        if (Array.isArray(data.customCategorias)) customCategorias = data.customCategorias;
-        if (data.customSubcategorias && typeof data.customSubcategorias === 'object') {
-          customSubcategorias = data.customSubcategorias;
-        }
-        syncCategoriasSelect();
       } catch (_) {}
     }
 
-    function setSyncDiag(msg, isError = false) {
-      const el = document.getElementById('sync-diag-status');
-      if (el) {
-        el.textContent = msg;
-        el.className = `text-xs truncate mt-0.5 ${isError ? 'text-rose-600 font-semibold' : 'text-slate-500'}`;
+    function logSyncError_(stage, url, status, err) {
+      const cleanUrl = String(url || '').replace(/([?&]token=)[^&]+/i, '$1***');
+      const swActive = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+      const info = {
+        stage,
+        url: cleanUrl,
+        status: status ?? 'network/cors',
+        errorName: err && err.name ? err.name : 'Error',
+        errorMessage: err && err.message ? err.message : String(err || ''),
+        swIntercepted: swActive
+      };
+      console.error('[NeT Sync Diag]', info);
+      const banner = document.getElementById('sync-diag-banner');
+      const pre = document.getElementById('sync-diag-pre');
+      if (banner && pre) {
+        banner.classList.remove('hidden');
+        pre.textContent = JSON.stringify(info, null, 2);
       }
     }
 
-    async function syncFromServer(manual = false) {
-      if (!API_URL) {
-        setSyncDiag('Error: API_URL no configurada', true);
-        return;
-      }
-      const sinCache = movimientos.length === 0;
-      if (sinCache || manual) showToast('Sincronizando con Google Sheets...');
-      setSyncDiag('Sincronizando...');
+    async function syncFromServer() {
+      if (!API_URL) return;
+      const url = `${API_URL}?token=${encodeURIComponent(API_TOKEN)}`;
+      let status = null;
       try {
-        const url = `${API_URL}?token=${encodeURIComponent(API_TOKEN)}`;
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
+        const res = await fetch(url);
+        status = res.status;
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.movimientos)) {
+          if (data.tasaCambio > 0) {
+            tasaCambio = Number(data.tasaCambio);
+            document.getElementById('tc-input').value = tasaCambio;
+          }
+          if (data.movimientos.length) movimientos = data.movimientos;
+          saveLocalState();
+          calcularYRenderizar();
         }
-        const text = await res.text();
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch {
-          throw new Error(`Respuesta no es JSON válido (${text.slice(0, 40)}...)`);
-        }
-        if (data && data.ok === false) {
-          throw new Error(data.error || 'Servidor respondió ok: false');
-        }
-        const lista = Array.isArray(data) ? data
-          : Array.isArray(data?.movimientos) ? data.movimientos
-          : Array.isArray(data?.items) ? data.items
-          : Array.isArray(data?.rows) ? data.rows
-          : null;
-
-        if (!lista) {
-          throw new Error('JSON sin arreglo de movimientos/items/rows');
-        }
-
-        if (data.tasaCambio > 0) {
-          tasaCambio = Number(data.tasaCambio);
-          document.getElementById('tc-input').value = tasaCambio;
-        }
-        if (lista.length > 0 || sinCache) {
-          movimientos = lista;
-        }
-        const cfg = data.config || data;
-        if (cfg.compromisos) Object.assign(compromisos, cfg.compromisos);
-        if (Array.isArray(cfg.presupuestosConfig) && cfg.presupuestosConfig.length) presupuestosConfig = cfg.presupuestosConfig;
-        if (Array.isArray(cfg.gastosFijosExtra)) gastosFijosExtra = cfg.gastosFijosExtra;
-        if (Array.isArray(cfg.metasAhorro)) metasAhorro = cfg.metasAhorro;
-        if (Array.isArray(cfg.customCategorias)) customCategorias = cfg.customCategorias;
-        if (cfg.customSubcategorias && typeof cfg.customSubcategorias === 'object') customSubcategorias = cfg.customSubcategorias;
-        syncCategoriasSelect();
-        saveLocalState(true);
-        calcularYRenderizar();
-        setSyncDiag(`OK · ${lista.length} movimientos (${new Date().toLocaleTimeString()})`);
-        if (manual) showToast('Sincronización completada');
       } catch (err) {
-        const msg = err?.message || 'Error de red';
-        setSyncDiag(`Fallo: ${msg}`, true);
-        if (sinCache || manual) showToast(`Error sync: ${msg}`);
+        logSyncError_('get', url, status, err);
       }
     }
 
     async function syncPostToServer(mode, payload) {
       if (!API_URL) return;
+      let status = null;
       try {
-        await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ token: API_TOKEN, mode, ...payload })
         });
-      } catch (_) {}
+        status = res.status;
+      } catch (err) {
+        logSyncError_('post', API_URL, status, err);
+      }
     }
 
     // =========================================================
@@ -1155,61 +1016,8 @@
 
       // 4. Semáforo de Presupuesto Mensual
       renderPresupuestos();
-      renderPieGastos();
       // 5. Movimientos
       renderMovimientos();
-    }
-
-    function renderPieGastos() {
-      const svg = document.getElementById('pie-gastos-svg');
-      const legend = document.getElementById('pie-gastos-legend');
-      const totalEl = document.getElementById('pie-total-gastos');
-      if (!svg || !legend || !totalEl) return;
-
-      const porCat = {};
-      let total = 0;
-      movimientos.filter(m => m.tipo === 'Gasto').forEach(m => {
-        const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
-        if (v <= 0) return;
-        const cat = m.categoria || 'Otros';
-        porCat[cat] = (porCat[cat] || 0) + v;
-        total += v;
-      });
-
-      totalEl.textContent = fmtCS(total);
-      const entries = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
-      if (entries.length === 0 || total <= 0) {
-        svg.innerHTML = '<circle cx="60" cy="60" r="46" fill="none" stroke="#e2e8f0" stroke-width="18" />';
-        legend.innerHTML = '<p class="text-slate-400 text-center sm:text-left">Sin gastos registrados aún.</p>';
-        return;
-      }
-
-      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899', '#64748b'];
-      const r = 46;
-      const circ = 2 * Math.PI * r;
-      let offset = 0;
-      let svgHtml = '';
-      let legHtml = '';
-
-      entries.slice(0, 7).forEach(([cat, val], idx) => {
-        const pct = (val / total) * 100;
-        const dash = (val / total) * circ;
-        const color = colors[idx % colors.length];
-        svgHtml += `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="-${offset}" />`;
-        offset += dash;
-        legHtml += `
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
-              <span class="font-semibold text-slate-700 truncate">${cat}</span>
-            </div>
-            <span class="font-bold text-slate-900 shrink-0">${pct.toFixed(0)}% · ${fmtCS(val)}</span>
-          </div>
-        `;
-      });
-
-      svg.innerHTML = svgHtml;
-      legend.innerHTML = legHtml;
     }
 
     function setToggleUI(id, isPendiente) {
@@ -1317,15 +1125,9 @@
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <div class="text-right">
-                <p class="text-sm font-extrabold ${montoColor}">${signo} ${montoStr}</p>
-                <p class="text-[10px] text-slate-400">${m.categoria}${m.subcategoria ? ' · ' + m.subcategoria : ''}</p>
-              </div>
-              <button type="button" onclick="editarMovimiento(${m.id})" title="Editar movimiento"
-                      class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
-                ✏️
-              </button>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-extrabold ${montoColor}">${signo} ${montoStr}</p>
+              <p class="text-[10px] text-slate-400">${m.categoria}</p>
             </div>
           </div>
         `;
@@ -1415,111 +1217,13 @@
       p.addEventListener('click', () => setActionPill(p.dataset.action));
     });
 
-    function syncCategoriasSelect() {
-      const sel = document.getElementById('f-cat');
-      if (!sel) return;
-      customCategorias.forEach(cat => {
-        if (!Array.from(sel.options).some(o => o.value === cat)) {
-          const opt = document.createElement('option');
-          opt.value = cat;
-          opt.textContent = cat;
-          sel.appendChild(opt);
-        }
-      });
-    }
-
-    function toggleNewCatRow() {
-      document.getElementById('new-cat-row').classList.toggle('hidden');
-    }
-
-    function agregarCategoriaPredeterminada() {
-      const inp = document.getElementById('new-cat-input');
-      const cat = inp.value.trim();
-      if (!cat) return;
-      if (!customCategorias.includes(cat)) customCategorias.push(cat);
-      syncCategoriasSelect();
-      document.getElementById('f-cat').value = cat;
-      inp.value = '';
-      document.getElementById('new-cat-row').classList.add('hidden');
-      renderSubcatOptions();
-      saveLocalState();
-      showToast(`Categoría "${cat}" agregada`);
-    }
-
-    function renderSubcatOptions() {
-      const cat = document.getElementById('f-cat').value;
-      const sel = document.getElementById('f-subcat');
-      if (!sel) return;
-      const list = customSubcategorias[cat] || [];
-      sel.innerHTML = '<option value="">Sin subcategoría</option>' +
-        list.map(s => `<option value="${s}">${s}</option>`).join('');
-    }
-
-    function toggleNewSubcatRow() {
-      document.getElementById('new-subcat-row').classList.toggle('hidden');
-    }
-
-    function agregarSubcategoria() {
-      const cat = document.getElementById('f-cat').value;
-      const inp = document.getElementById('new-subcat-input');
-      const sub = inp.value.trim();
-      if (!sub) return;
-      if (!customSubcategorias[cat]) customSubcategorias[cat] = [];
-      if (!customSubcategorias[cat].includes(sub)) customSubcategorias[cat].push(sub);
-      renderSubcatOptions();
-      document.getElementById('f-subcat').value = sub;
-      inp.value = '';
-      document.getElementById('new-subcat-row').classList.add('hidden');
-      saveLocalState();
-      showToast(`Subcategoría "${sub}" agregada`);
-    }
-
     function openModal() {
-      editingMovId = null;
       document.getElementById('f-fecha').value = new Date().toISOString().split('T')[0];
       setActionPill('Gasto');
-      syncCategoriasSelect();
-      renderSubcatOptions();
-      document.getElementById('modal-overlay').classList.remove('hidden');
-    }
-
-    function editarMovimiento(id) {
-      const m = movimientos.find(x => x.id === id);
-      if (!m) return;
-      editingMovId = id;
-      document.getElementById('f-fecha').value = m.fecha;
-      setActionPill(m.tipo);
-      document.getElementById('f-resp').value = m.responsable || 'Yo';
-      document.getElementById('f-cuenta').value = m.cuenta;
-      syncCategoriasSelect();
-      const catSel = document.getElementById('f-cat');
-      if (m.categoria && !Array.from(catSel.options).some(o => o.value === m.categoria)) {
-        const opt = document.createElement('option');
-        opt.value = m.categoria;
-        opt.textContent = m.categoria;
-        catSel.appendChild(opt);
-      }
-      catSel.value = m.categoria || 'Otros';
-      renderSubcatOptions();
-      if (m.subcategoria) {
-        const subSel = document.getElementById('f-subcat');
-        if (!Array.from(subSel.options).some(o => o.value === m.subcategoria)) {
-          const opt = document.createElement('option');
-          opt.value = m.subcategoria;
-          opt.textContent = m.subcategoria;
-          subSel.appendChild(opt);
-        }
-        subSel.value = m.subcategoria;
-      }
-      const esUSD = Number(m.montoUSD) > 0;
-      document.getElementById('f-moneda').value = esUSD ? 'USD' : 'CS';
-      document.getElementById('f-monto').value = esUSD ? m.montoUSD : m.montoCS;
-      document.getElementById('f-concepto').value = m.concepto || '';
       document.getElementById('modal-overlay').classList.remove('hidden');
     }
 
     function closeModal() {
-      editingMovId = null;
       document.getElementById('modal-overlay').classList.add('hidden');
       document.getElementById('form-mov').reset();
     }
@@ -1538,7 +1242,6 @@
       const cuenta = document.getElementById('f-cuenta').value;
       const tarjetaDest = document.getElementById('f-tarjeta-dest').value;
       const cat = document.getElementById('f-cat').value;
-      const subcat = document.getElementById('f-subcat').value || '';
       const moneda = document.getElementById('f-moneda').value;
       const monto = parseFloat(document.getElementById('f-monto').value) || 0;
       const concepto = document.getElementById('f-concepto').value.trim();
@@ -1548,30 +1251,6 @@
       const montoCS = moneda === 'CS' ? monto : 0;
       const montoUSD = moneda === 'USD' ? monto : 0;
       let nextId = movimientos.length ? Math.max(...movimientos.map(m => m.id)) + 1 : 1;
-
-      if (editingMovId !== null) {
-        const idx = movimientos.findIndex(m => m.id === editingMovId);
-        if (idx !== -1) {
-          movimientos[idx] = {
-            ...movimientos[idx],
-            fecha,
-            tipo: currentAction,
-            categoria: cat,
-            subcategoria: subcat,
-            cuenta,
-            montoCS,
-            montoUSD,
-            responsable: resp,
-            concepto: concepto || cat
-          };
-        }
-        closeModal();
-        saveLocalState();
-        syncPostToServer('reset_inicial', { items: movimientos });
-        calcularYRenderizar();
-        showToast('Movimiento actualizado');
-        return;
-      }
 
       if (currentAction === 'Tránsito Papás') {
         movimientos.push({
@@ -1627,7 +1306,6 @@
           fecha,
           tipo: currentAction,
           categoria: cat,
-          subcategoria: subcat,
           cuenta,
           montoCS,
           montoUSD,
@@ -1837,20 +1515,19 @@
         });
         return Number(((ing + trans) - gas).toFixed(2));
       };
-      const sumTC = (id, resp = 'Yo') => {
+      const sumTC = (id) => {
         let g = 0, i = 0;
-        movimientos.filter(m => m.cuenta === id && m.responsable === resp).forEach(m => {
+        movimientos.filter(m => m.cuenta === id && m.responsable === 'Yo').forEach(m => {
           const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
           if (m.tipo === 'Gasto') g += v;
           else if (m.tipo === 'Ingreso') i += v;
         });
         return Number((g - i).toFixed(2));
       };
-      const sumRet = (resp, cuenta = 'BAC C$', isUSD = false) => {
-        const col = isUSD ? 'montoUSD' : 'montoCS';
+      const sumRet = (resp) => {
         let t = 0, g = 0;
-        movimientos.filter(m => m.cuenta === cuenta && m.responsable === resp).forEach(m => {
-          const v = Number(m[col] || 0);
+        movimientos.filter(m => cuentasBancoIds.includes(m.cuenta) && m.responsable === resp).forEach(m => {
+          const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
           if (m.tipo === 'Tránsito') t += v;
           else if (m.tipo === 'Gasto') g += v;
         });
@@ -1865,17 +1542,11 @@
       document.getElementById('reset-tc-bac').value = sumTC('Tarjeta BAC');
       document.getElementById('reset-tc-lafise').value = sumTC('Tarjeta Lafise');
       document.getElementById('reset-tc-credisiman').value = sumTC('Tarjeta Credisiman');
-      document.getElementById('reset-tc-bac-papa').value = sumTC('Tarjeta BAC', 'Papá');
-      document.getElementById('reset-tc-lafise-papa').value = sumTC('Tarjeta Lafise', 'Papá');
-      document.getElementById('reset-tc-credisiman-papa').value = sumTC('Tarjeta Credisiman', 'Papá');
-      document.getElementById('reset-mama-cs').value = sumRet('Mamá', 'BAC C$', false);
-      document.getElementById('reset-papa-cs').value = sumRet('Papá', 'BAC C$', false);
-      document.getElementById('reset-mama-usd').value = sumRet('Mamá', 'BAC USD', true);
-      document.getElementById('reset-papa-usd').value = sumRet('Papá', 'BAC USD', true);
+      document.getElementById('reset-mama-cs').value = sumRet('Mamá');
+      document.getElementById('reset-papa-cs').value = sumRet('Papá');
     }
 
     function aplicarResetInicial() {
-      if (!confirm('¿Reiniciar todas las cuentas desde 0 con estos saldos?')) return;
       const hoy = new Date().toISOString().slice(0, 10);
       const val = (id) => parseFloat(document.getElementById(id).value) || 0;
       const nuevos = [];
@@ -1898,25 +1569,17 @@
       const mamaCS = val('reset-mama-cs');
       const papaCS = val('reset-papa-cs');
       const bacPropioCS = Math.max(0, val('reset-bac-cs') - mamaCS - papaCS);
-      const mamaUSD = val('reset-mama-usd');
-      const papaUSD = val('reset-papa-usd');
-      const bacPropioUSD = Math.max(0, val('reset-bac-usd') - mamaUSD - papaUSD);
 
       add('Ingreso', 'BAC C$', bacPropioCS, 0);
       add('Tránsito', 'BAC C$', mamaCS, 0, 'Mamá', 'Dinero Mamá', 'Fondo retenido inicial Mamá');
       add('Tránsito', 'BAC C$', papaCS, 0, 'Papá', 'Dinero Papá', 'Fondo retenido inicial Papá');
-      add('Ingreso', 'BAC USD', 0, bacPropioUSD);
-      add('Tránsito', 'BAC USD', 0, mamaUSD, 'Mamá', 'Dinero Mamá', 'Fondo retenido inicial Mamá USD');
-      add('Tránsito', 'BAC USD', 0, papaUSD, 'Papá', 'Dinero Papá', 'Fondo retenido inicial Papá USD');
+      add('Ingreso', 'BAC USD', 0, val('reset-bac-usd'));
       add('Ingreso', 'Lafise C$', val('reset-lafise-cs'), 0);
       add('Ingreso', 'Efectivo', val('reset-efectivo-cs'), 0);
       add('Ingreso', 'Efectivo $', 0, val('reset-efectivo-usd'));
       add('Gasto', 'Tarjeta BAC', val('reset-tc-bac'), 0);
       add('Gasto', 'Tarjeta Lafise', val('reset-tc-lafise'), 0);
       add('Gasto', 'Tarjeta Credisiman', val('reset-tc-credisiman'), 0);
-      add('Gasto', 'Tarjeta BAC', val('reset-tc-bac-papa'), 0, 'Papá', 'Dinero Papá', 'Saldo inicial Papá');
-      add('Gasto', 'Tarjeta Lafise', val('reset-tc-lafise-papa'), 0, 'Papá', 'Dinero Papá', 'Saldo inicial Papá');
-      add('Gasto', 'Tarjeta Credisiman', val('reset-tc-credisiman-papa'), 0, 'Papá', 'Dinero Papá', 'Saldo inicial Papá');
 
       movimientos = nuevos;
       saveLocalState();
@@ -1927,75 +1590,8 @@
     }
 
     // Inicializar
-    let swReg = null;
-    let swWaiting = null;
-    let swReloading = false;
-
-    function showUpdateBanner(worker) {
-      swWaiting = worker;
-      const banner = document.getElementById('pwa-update-banner');
-      if (banner) banner.classList.remove('hidden');
-    }
-
-    function aplicarActualizacionPWA() {
-      if (swWaiting) {
-        swWaiting.postMessage({ type: 'SKIP_WAITING' });
-      }
-    }
-
-    async function buscarActualizacionPWA() {
-      if (!swReg) {
-        showToast('Estás en la última versión');
-        return;
-      }
-      try {
-        await swReg.update();
-        if (swReg.waiting) {
-          showUpdateBanner(swReg.waiting);
-        } else if (!swReg.installing) {
-          showToast('Estás en la última versión');
-        }
-      } catch {
-        showToast('Estás en la última versión');
-      }
-    }
-
     if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.includes('googleusercontent.com')) {
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (swReloading) return;
-        swReloading = true;
-        location.reload();
-      });
-
-      navigator.serviceWorker.register('sw.js').then((reg) => {
-        swReg = reg;
-        if (reg.waiting) showUpdateBanner(reg.waiting);
-
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              showUpdateBanner(nw);
-            }
-          });
-        });
-
-        reg.update().catch(() => {});
-      }).catch(() => {});
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          if (swReg) swReg.update().catch(() => {});
-          syncFromServer();
-        }
-      });
-    } else {
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          syncFromServer();
-        }
-      });
+      navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     loadLocalState();
     calcularYRenderizar();
