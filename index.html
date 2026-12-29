@@ -59,16 +59,10 @@
 
         <!-- Navegación Desktop -->
         <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl">
-          <button data-tab="dashboard" class="nav-btn-desk px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">Dashboard</button>
-          <button data-tab="movimientos" class="nav-btn-desk px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">Movimientos</button>
-          <button data-tab="tarjetas" class="nav-btn-desk px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">Tarjetas</button>
-          <button data-tab="neto" class="nav-btn-desk px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all inline-flex items-center gap-1.5">
-            <svg class="w-4 h-4 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M5 10h14M7 10V7a5 5 0 0110 0v3" stroke-linecap="round"/><circle cx="9.2" cy="14.5" r="2.2"/><circle cx="14.8" cy="14.5" r="2.2"/><path d="M11.4 14.5h1.2" stroke-linecap="round"/>
-            </svg>
-            <span>Neto</span>
-          </button>
-          <button data-tab="config" class="nav-btn-desk px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">⚙️ Config</button>
+          <button data-tab="dashboard" class="nav-btn-desk px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">Dashboard</button>
+          <button data-tab="movimientos" class="nav-btn-desk px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">Movimientos</button>
+          <button data-tab="tarjetas" class="nav-btn-desk px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">Tarjetas &amp; Ciclos</button>
+          <button data-tab="config" class="nav-btn-desk px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all">⚙️ Config</button>
         </nav>
 
         <!-- Selector de Tasa de Cambio -->
@@ -414,53 +408,7 @@
       </section>
 
       <!-- ===================================================== -->
-      <!-- PESTAÑA 4: NETO (ASESOR IA + AVATAR 3D LAZY-MOUNT)    -->
-      <!-- ===================================================== -->
-      <section id="tab-neto" class="hidden space-y-3 pb-6">
-        <div class="max-w-md mx-auto rounded-3xl bg-[#0e2130] border border-emerald-400/20 p-3.5 shadow-soft text-[#eaf6f2] space-y-3">
-          <div id="neto-stage" class="relative w-full h-[250px] rounded-2xl overflow-hidden border border-white/10 cursor-pointer touch-manipulation" style="background: radial-gradient(circle at 50% 35%, rgba(34, 197, 139, 0.16), rgba(5, 14, 22, 0.95) 75%);" title="Toca a Neto">
-            <div id="neto-mood-badge" class="absolute top-2.5 left-2.5 z-10 text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full bg-[#06111a]/80 border border-white/15 text-[#eaf6f2]">MOOD: CALM</div>
-            <div id="neto-fallback" class="hidden h-full flex-col items-center justify-center text-center p-4 gap-2 text-[#98b8ad] text-xs">
-              <svg class="w-16 h-16 text-emerald-400" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M12 24h40M20 24v-6a12 12 0 0124 0v6" stroke-linecap="round"/>
-                <circle cx="24" cy="36" r="6"/><circle cx="40" cy="36" r="6"/><path d="M30 36h4" stroke-linecap="round"/>
-                <path d="M24 47c4 3 12 3 16 0" stroke-linecap="round"/>
-              </svg>
-              <span id="neto-fallback-msg">Cargando a Neto...</span>
-            </div>
-          </div>
-
-          <div class="bg-[#081520] border border-white/10 rounded-2xl p-3 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span id="neto-title" class="text-sm font-bold text-[#eaf6f2]">Hola, soy Neto</span>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-[#22c58b]"></span>
-                <span class="w-2 h-2 rounded-full bg-[#f3c65f]"></span>
-                <span class="w-2 h-2 rounded-full bg-[#7dd3fc]"></span>
-              </div>
-            </div>
-            <p id="neto-reply" class="text-xs text-[#98b8ad] leading-relaxed whitespace-pre-line">Listo para interpretar tu snapshot real de Google Sheets sin inventar cálculos.</p>
-          </div>
-
-          <div id="neto-history" class="hidden max-h-40 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
-
-          <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" data-neto-q="Dame una radiografía rápida de mi liquidez real hoy" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl py-2 px-1 text-[11px] font-semibold text-[#eaf6f2] active:scale-95 transition">Radiografía</button>
-            <button type="button" data-neto-q="¿Cuánto tengo retenido de Mamá y Papá y cuál es mi liquidez libre real?" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl py-2 px-1 text-[11px] font-semibold text-[#eaf6f2] active:scale-95 transition">Retenidos</button>
-            <button type="button" data-neto-q="¿Hay riesgo en tarjetas o fechas de corte y pago cercanas?" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl py-2 px-1 text-[11px] font-semibold text-[#eaf6f2] active:scale-95 transition">Tarjetas</button>
-            <button type="button" id="neto-wink-btn" class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl py-2 px-1 text-[11px] font-semibold text-[#eaf6f2] active:scale-95 transition">Guiñar</button>
-          </div>
-
-          <form id="neto-form" class="flex gap-2">
-            <input id="neto-input" type="text" placeholder="Ej. ¿Puedo gastar C$ 1,200 hoy?" autocomplete="off"
-                   class="flex-1 min-w-0 bg-[#081520] border border-white/15 text-[#eaf6f2] placeholder-[#98b8ad]/60 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-emerald-400" />
-            <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold shrink-0 active:scale-95 transition">Enviar</button>
-          </form>
-        </div>
-      </section>
-
-      <!-- ===================================================== -->
-      <!-- PESTAÑA 5: CONFIGURACIÓN                              -->
+      <!-- PESTAÑA 4: CONFIGURACIÓN                              -->
       <!-- ===================================================== -->
       <section id="tab-config" class="hidden space-y-5">
         <!-- DIAGNÓSTICO DE SINCRONIZACIÓN -->
@@ -658,9 +606,78 @@
       </button>
     </div>
 
+    <!-- BURBUJA FLOTANTE NETO (CHATBOT IA) -->
+    <button id="neto-fab" type="button" onclick="openNetoChat()"
+            class="fixed left-4 bottom-20 md:bottom-8 md:left-8 z-40 w-14 h-14 rounded-2xl bg-slate-900 border border-emerald-400/40 text-emerald-300 shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+            title="Hablar con Neto">
+      <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M5 9.5h14M7.5 9.5V7a4.5 4.5 0 019 0v2.5" stroke-linecap="round"/>
+        <circle cx="9.2" cy="14" r="2.2"/><circle cx="14.8" cy="14" r="2.2"/><path d="M11.4 14h1.2" stroke-linecap="round"/>
+        <path d="M9.5 18.2c1.4-.9 3.6-.9 5 0" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <!-- MODAL CHATBOT NETO (COMPLETO O CERRABLE, FONDO LIMPIO SIN CAJA AZUL OSCURA) -->
+    <div id="neto-chat-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="neto-chat-shell" class="w-full sm:max-w-md h-[92dvh] sm:h-auto sm:max-h-[90dvh] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all">
+        <div class="flex items-center justify-between px-4 pt-3.5 pb-1 shrink-0">
+          <div class="flex items-center gap-2">
+            <span id="neto-mood-badge" class="text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">CALM</span>
+            <span class="text-xs font-bold text-slate-700">Asesor Neto</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleNetoFullscreen()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold" title="Pantalla completa / Compacta">⤢</button>
+            <button type="button" onclick="closeNetoChat()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center text-sm font-bold" title="Cerrar">✕</button>
+          </div>
+        </div>
+
+        <!-- ESCENARIO 3D TRANSPARENTE (SOLO EL MUÑECO) -->
+        <div id="neto-stage" class="relative w-full h-[220px] shrink-0 cursor-pointer touch-none select-none bg-transparent" title="Toca o desliza a Neto">
+          <div id="neto-fallback" class="hidden h-full flex-col items-center justify-center text-center p-4 gap-2 text-slate-500 text-xs">
+            <svg class="w-16 h-16 text-emerald-600" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 24h40M20 24v-6a12 12 0 0124 0v6" stroke-linecap="round"/>
+              <circle cx="24" cy="36" r="6"/><circle cx="40" cy="36" r="6"/><path d="M30 36h4" stroke-linecap="round"/>
+              <path d="M24 47c4 3 12 3 16 0" stroke-linecap="round"/>
+            </svg>
+            <span id="neto-fallback-msg">Cargando a Neto...</span>
+          </div>
+        </div>
+
+        <!-- CUERPO DEL CHAT -->
+        <div class="flex-1 min-h-0 flex flex-col px-4 pb-4 gap-2.5 overflow-hidden">
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 shrink-0">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="neto-title" class="text-sm font-bold text-slate-900">Hola, soy Neto</span>
+              <div class="flex items-center gap-1.5" id="neto-pips">
+                <i class="block w-2 h-2 rounded-full bg-emerald-500 transition-transform"></i>
+                <i class="block w-2 h-2 rounded-full bg-sky-400 transition-transform"></i>
+                <i class="block w-2 h-2 rounded-full bg-amber-400 transition-transform"></i>
+              </div>
+            </div>
+            <p id="neto-reply" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line max-h-28 overflow-y-auto">Listo para proyectar tu cierre de mes, recomendarte qué tarjeta usar y cuidar tu liquidez real.</p>
+          </div>
+
+          <div id="neto-history" class="hidden flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+
+          <div class="grid grid-cols-4 gap-1.5 shrink-0">
+            <button type="button" data-neto-q="Dame una radiografía rápida de mi liquidez real hoy" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Radiografía</button>
+            <button type="button" data-neto-q="¿Con cuánta liquidez voy a cerrar este mes?" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Cierre Mes</button>
+            <button type="button" data-neto-q="¿Qué tarjeta me conviene usar hoy y cómo divido el pago?" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Tarjetas</button>
+            <button type="button" id="neto-wink-btn" class="bg-slate-100 hover:bg-amber-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Guiñar</button>
+          </div>
+
+          <form id="neto-form" class="flex gap-2 shrink-0 pb-[env(safe-area-inset-bottom)]">
+            <input id="neto-input" type="text" placeholder="Ej. ¿Puedo gastar C$ 2,500 en un gusto?" autocomplete="off"
+                   class="flex-1 min-w-0 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 active:scale-95 transition">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <!-- BOTÓN FLOTANTE (+) -->
     <button id="fab-add" onclick="openModal()"
-            class="fixed right-5 bottom-20 md:bottom-8 md:right-8 z-40 w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-fab flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+            class="fixed right-4 bottom-20 md:bottom-8 md:right-8 z-40 w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-fab flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
             title="Nuevo Movimiento">
       <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
@@ -669,34 +686,28 @@
 
     <!-- NAVEGACIÓN INFERIOR (MÓVIL) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)]">
-      <div class="grid grid-cols-5 h-16">
-        <button data-tab="dashboard" class="nav-btn-mob flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold">
+      <div class="grid grid-cols-4 h-16">
+        <button data-tab="dashboard" class="nav-btn-mob flex flex-col items-center justify-center gap-1 text-emerald-600 font-bold">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
           </svg>
-          <span class="text-[10px] leading-tight">Inicio</span>
+          <span class="text-[10px]">Dashboard</span>
         </button>
-        <button data-tab="movimientos" class="nav-btn-mob flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <button data-tab="movimientos" class="nav-btn-mob flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
           </svg>
-          <span class="text-[10px] leading-tight">Movs</span>
+          <span class="text-[10px]">Movimientos</span>
         </button>
-        <button data-tab="tarjetas" class="nav-btn-mob flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <button data-tab="tarjetas" class="nav-btn-mob flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/>
           </svg>
-          <span class="text-[10px] leading-tight">Tarjetas</span>
+          <span class="text-[10px]">Tarjetas</span>
         </button>
-        <button data-tab="neto" class="nav-btn-mob flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M5 10h14M7 10V7a5 5 0 0110 0v3" stroke-linecap="round"/><circle cx="9.2" cy="14.5" r="2.2"/><circle cx="14.8" cy="14.5" r="2.2"/><path d="M11.4 14.5h1.2" stroke-linecap="round"/>
-          </svg>
-          <span class="text-[10px] leading-tight">Neto</span>
-        </button>
-        <button data-tab="config" class="nav-btn-mob flex flex-col items-center justify-center gap-0.5 text-slate-400 font-medium">
+        <button data-tab="config" class="nav-btn-mob flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span class="text-[10px] leading-tight">Config</span>
+          <span class="text-[10px]">Config</span>
         </button>
       </div>
     </nav>
@@ -1400,17 +1411,10 @@
     let activeTab = 'dashboard';
     function switchTab(tabName) {
       activeTab = tabName;
-      ['dashboard', 'movimientos', 'tarjetas', 'neto', 'config'].forEach(t => {
+      ['dashboard', 'movimientos', 'tarjetas', 'config'].forEach(t => {
         const el = document.getElementById(`tab-${t}`);
         if (el) el.classList.toggle('hidden', t !== tabName);
       });
-      const fab = document.getElementById('fab-add');
-      if (fab) fab.classList.toggle('hidden', tabName === 'neto');
-      if (tabName === 'neto') {
-        mountNeto3D();
-      } else {
-        pauseNeto3D();
-      }
       if (tabName === 'config') {
         cargarValoresActualesEnReset();
         renderConfigPresupuestos();
@@ -2074,33 +2078,76 @@
     syncFromServer();
 
     // =========================================================
-    // NETO 3D (LAZY-MOUNT + FALLBACK 2D + CHAT /exec askNeto)
+    // NETO 3D CHATBOT BUBBLE (EXACT PREVIEW MODEL + LAZY MOUNT)
     // =========================================================
     const netoState = {
+      open: false,
+      fullscreen: false,
       mood: 'calm',
       impulse: 0,
       winkTimer: 0,
+      wiggle: 0,
       pointer: { x: 0, y: 0 },
       history: [],
-      threeLoaded: false,
       threeLoading: false,
       renderer: null,
       scene: null,
       camera: null,
       netoGroup: null,
+      clayMat: null,
       hatGroup: null,
-      eyeL: null,
-      eyeR: null,
+      mustacheGroup: null,
+      eyeGroupL: null,
+      eyeGroupR: null,
       clock: null,
       animId: null
     };
 
+    const NETO_MOOD_STYLE = {
+      calm:    { hex: 0x1ea97c, em: 0x05281c, tilt: -0.22, badge: 'CALM' },
+      thinking:{ hex: 0x258bc4, em: 0x072438, tilt: -0.14, badge: 'ANALIZANDO' },
+      alert:   { hex: 0xd99626, em: 0x331d04, tilt: -0.28, badge: 'ALERTA' },
+      happy:   { hex: 0x1ea97c, em: 0x073b29, tilt: -0.18, badge: 'HAPPY' }
+    };
+
+    function openNetoChat() {
+      netoState.open = true;
+      const modal = document.getElementById('neto-chat-modal');
+      if (modal) modal.classList.remove('hidden');
+      mountNeto3D();
+      setTimeout(() => resizeNeto3D(), 60);
+    }
+
+    function closeNetoChat() {
+      netoState.open = false;
+      const modal = document.getElementById('neto-chat-modal');
+      if (modal) modal.classList.add('hidden');
+      pauseNeto3D();
+    }
+
+    function toggleNetoFullscreen() {
+      netoState.fullscreen = !netoState.fullscreen;
+      const shell = document.getElementById('neto-chat-shell');
+      if (!shell) return;
+      if (netoState.fullscreen) {
+        shell.className = 'w-full h-[100dvh] bg-white/98 backdrop-blur-xl flex flex-col overflow-hidden transition-all';
+      } else {
+        shell.className = 'w-full sm:max-w-md h-[92dvh] sm:h-auto sm:max-h-[90dvh] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all';
+      }
+      setTimeout(() => resizeNeto3D(), 60);
+    }
+
     function setNetoMood(nextMood, title, text) {
       netoState.mood = nextMood;
+      const cfg = NETO_MOOD_STYLE[nextMood] || NETO_MOOD_STYLE.calm;
+      if (netoState.clayMat) {
+        netoState.clayMat.color.setHex(cfg.hex);
+        netoState.clayMat.emissive.setHex(cfg.em);
+      }
       const badge = document.getElementById('neto-mood-badge');
       const tEl = document.getElementById('neto-title');
       const rEl = document.getElementById('neto-reply');
-      if (badge) badge.textContent = `MOOD: ${String(nextMood || 'calm').toUpperCase()}`;
+      if (badge) badge.textContent = cfg.badge;
       if (title && tEl) tEl.textContent = title;
       if (text && rEl) rEl.textContent = text;
     }
@@ -2108,189 +2155,279 @@
     function showNetoFallback(msg) {
       const fb = document.getElementById('neto-fallback');
       const fbMsg = document.getElementById('neto-fallback-msg');
-      if (fb) {
-        fb.classList.remove('hidden');
-        fb.classList.add('flex');
-      }
+      if (fb) { fb.classList.remove('hidden'); fb.classList.add('flex'); }
       if (fbMsg && msg) fbMsg.textContent = msg;
     }
 
-    function makeNetoFurTex(baseHex, lineHex = null, verticalLines = false) {
+    function createNetoFurTex(baseHex, shades, strands, size) {
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
+      c.width = size; c.height = size;
       const ctx = c.getContext('2d');
       ctx.fillStyle = baseHex;
-      ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 3600; i++) {
-        const x = Math.random() * 256;
-        const y = Math.random() * 256;
-        const alpha = 0.04 + Math.random() * 0.14;
-        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
-        ctx.fillRect(x, y, 2, 2);
-      }
-      if (verticalLines && lineHex) {
-        ctx.strokeStyle = lineHex;
-        ctx.lineWidth = 1.4;
-        for (let x = 8; x < 248; x += 7) {
-          ctx.beginPath();
-          ctx.moveTo(x + (Math.random() - 0.5) * 2, 12);
-          ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 14, 128, x + (Math.random() - 0.5) * 6, 244);
-          ctx.stroke();
-        }
+      ctx.fillRect(0, 0, size, size);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < strands; i++) {
+        const x = Math.random() * size, y = Math.random() * size;
+        const len = 4 + Math.random() * 9, ang = Math.random() * Math.PI * 2;
+        ctx.strokeStyle = shades[Math.floor(Math.random() * shades.length)];
+        ctx.lineWidth = 0.7 + Math.random() * 1.25;
+        ctx.globalAlpha = 0.35 + Math.random() * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       return tex;
     }
 
-    function makeNetoDollarTex() {
+    function addNetoFurShells(parent, geometry, colorHex, shells, maxExpand) {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#e5b84b';
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.save();
-      ctx.translate(64, 64);
-      ctx.rotate(-0.14);
-      ctx.fillStyle = '#13222b';
-      ctx.font = 'bold 82px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('$', 0, 4);
-      ctx.restore();
-      return new THREE.CanvasTexture(c);
+      for (let i = 0; i < 6500; i++) {
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.35 + Math.random() * 0.55;
+        ctx.beginPath();
+        ctx.arc(Math.random() * 256, Math.random() * 256, 0.8 + Math.random() * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const alphaTex = new THREE.CanvasTexture(c);
+      alphaTex.wrapS = alphaTex.wrapT = THREE.RepeatWrapping;
+      alphaTex.repeat.set(3.5, 3.5);
+      for (let s = 1; s <= shells; s++) {
+        const t = s / shells;
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex, alphaMap: alphaTex, transparent: true,
+          opacity: 0.42 * (1 - t * 0.55), roughness: 1.0, metalness: 0.0, depthWrite: false
+        });
+        const shell = new THREE.Mesh(geometry, mat);
+        const sc = 1 + t * maxExpand;
+        shell.scale.set(sc, sc, sc);
+        parent.add(shell);
+      }
+    }
+
+    function createNetoMustacheTex() {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#3b2113';
+      ctx.fillRect(0, 0, size, size);
+      const fuzz = ['#261309', '#4f2d19', '#1f0e06', '#613820'];
+      for (let i = 0; i < 4200; i++) {
+        ctx.fillStyle = fuzz[Math.floor(Math.random() * fuzz.length)];
+        ctx.globalAlpha = 0.25 + Math.random() * 0.35;
+        ctx.fillRect(Math.random() * size, Math.random() * size, 1.5, 2.2);
+      }
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 95; i++) {
+        const x = (i / 95) * size + (Math.random() - 0.5) * 1.4;
+        const bend = (x / size - 0.5) * 10;
+        ctx.strokeStyle = i % 3 === 0 ? '#0d0704' : '#1b0e07';
+        ctx.lineWidth = i % 4 === 0 ? 1.5 : 0.9;
+        ctx.globalAlpha = 0.55 + Math.random() * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.quadraticCurveTo(x + bend * 0.4, size * 0.5, x + bend, size);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
     }
 
     function initNetoThree() {
       const stage = document.getElementById('neto-stage');
       if (!stage || !window.THREE) {
-        showNetoFallback('Neto en modo ligero 2D (WebGL no disponible).');
+        showNetoFallback('Neto en modo ligero 2D.');
         return;
       }
       if (netoState.renderer) {
+        resizeNeto3D();
         resumeNeto3D();
         return;
       }
       try {
         const scene = new THREE.Scene();
-        const w = stage.clientWidth || 360;
-        const h = stage.clientHeight || 250;
-        const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
-        camera.position.set(0, 0.25, 5.2);
+        const w = Math.max(260, stage.clientWidth);
+        const h = Math.max(200, stage.clientHeight);
+        const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 50);
+        camera.position.set(0, 0.35, 5.4);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+        renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setSize(w, h);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.18;
         renderer.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
           pauseNeto3D();
           showNetoFallback('WebGL pausado; modo 2D activo.');
         });
-        stage.appendChild(renderer.domElement);
+        stage.insertBefore(renderer.domElement, stage.firstChild);
 
-        scene.add(new THREE.AmbientLight(0xd9f5ec, 0.85));
-        const key = new THREE.DirectionalLight(0xffffff, 1.55);
-        key.position.set(3, 5, 4);
-        scene.add(key);
-        const rim = new THREE.DirectionalLight(0x7ef2c2, 0.7);
-        rim.position.set(-4, -2, -2);
-        scene.add(rim);
+        scene.add(new THREE.HemisphereLight(0xd9fff2, 0x0d2230, 0.95));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
+        keyLight.position.set(3.4, 4.6, 4.2);
+        scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0x88d4ff, 0.75);
+        fillLight.position.set(-4.0, 1.6, 2.5);
+        scene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0xf3c65f, 1.1);
+        rimLight.position.set(-3.2, -1.8, -3.5);
+        scene.add(rimLight);
 
-        const netoGroup = new THREE.Group();
-        scene.add(netoGroup);
+        const neto = new THREE.Group();
+        neto.position.y = -0.22;
+        scene.add(neto);
 
-        // Cuerpo glossy vinyl/clay + deformación orgánica
-        const bodyGeo = new THREE.SphereGeometry(1.18, 44, 44);
-        const pos = bodyGeo.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-          const warp = 1 + 0.06 * Math.sin(x * 2.3) * Math.cos(y * 2.0);
-          pos.setXYZ(i, x * warp * 1.06, y * warp * 0.94, z * warp * 0.96);
+        const clayMat = new THREE.MeshPhysicalMaterial({
+          color: 0x1ea97c, emissive: 0x05281c,
+          roughness: 0.18, metalness: 0.04, clearcoat: 0.92, clearcoatRoughness: 0.12
+        });
+
+        // 1. Cuerpo orgánico asimétrico
+        const bodyGeo = new THREE.SphereGeometry(1.18, 56, 56);
+        const bPos = bodyGeo.attributes.position;
+        for (let i = 0; i < bPos.count; i++) {
+          let x = bPos.getX(i), y = bPos.getY(i), z = bPos.getZ(i);
+          const cheekBulge = Math.exp(-Math.pow((y + 0.18) * 1.9, 2)) * 0.08;
+          const subtleAsym = Math.sin(y * 1.9 + 0.5) * 0.032 + Math.cos(x * 1.7 - 0.3) * 0.024;
+          const organicWave = Math.sin(x * 2.2 + z * 1.8) * Math.cos(y * 2.1) * 0.028;
+          const bottomSquish = y < -0.25 ? 1.0 - Math.abs(y + 0.25) * 0.14 : 1.0;
+          bPos.setXYZ(i, x * (1.03 + cheekBulge) + subtleAsym, y * 0.96 * bottomSquish + organicWave, z * 0.92 + Math.sin(x * 2.0 + y * 1.5) * 0.02);
         }
         bodyGeo.computeVertexNormals();
-        const bodyMat = new THREE.MeshPhysicalMaterial({
-          color: 0x8be7d3, roughness: 0.16, metalness: 0.02, clearcoat: 0.92, clearcoatRoughness: 0.12
-        });
-        netoGroup.add(new THREE.Mesh(bodyGeo, bodyMat));
+        neto.add(new THREE.Mesh(bodyGeo, clayMat));
 
-        // Oreja izquierda única
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.27, 22, 22), bodyMat.clone());
-        ear.position.set(-0.92, 0.68, -0.05);
-        ear.scale.set(0.95, 1.15, 0.8);
-        netoGroup.add(ear);
+        // 2. Oreja izquierda única con interior rosa
+        const earGeo = new THREE.SphereGeometry(0.34, 32, 32);
+        const ePos = earGeo.attributes.position;
+        for (let i = 0; i < ePos.count; i++) {
+          let x = ePos.getX(i), y = ePos.getY(i), z = ePos.getZ(i);
+          x *= 0.92 + Math.sin(y * 4.5 - 0.8) * 0.1;
+          y *= 1.12 + Math.cos(x * 3.8) * 0.08;
+          z *= 0.72 + Math.sin(y * 3.2) * 0.06;
+          ePos.setXYZ(i, x, y, z);
+        }
+        earGeo.computeVertexNormals();
+        const earGroup = new THREE.Group();
+        earGroup.add(new THREE.Mesh(earGeo, clayMat));
+        const innerGeo = new THREE.SphereGeometry(0.18, 20, 20);
+        innerGeo.scale(0.85, 1.05, 0.35);
+        const innerEar = new THREE.Mesh(innerGeo, new THREE.MeshPhysicalMaterial({ color: 0xf4bbb5, roughness: 0.28, metalness: 0.02, clearcoat: 0.5, clearcoatRoughness: 0.25 }));
+        innerEar.position.set(-0.02, 0.01, 0.17);
+        earGroup.add(innerEar);
+        earGroup.position.set(-0.84, 0.76, -0.06);
+        earGroup.rotation.set(-0.08, -0.22, 0.44);
+        neto.add(earGroup);
 
-        // Mejillas menta suaves
-        const blushMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.42 });
-        const blushL = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), blushMat);
-        const blushR = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), blushMat);
-        blushL.scale.set(1.3, 0.72, 0.25);
-        blushR.scale.set(1.3, 0.72, 0.25);
-        blushL.position.set(-0.68, -0.1, 0.98);
-        blushR.position.set(0.68, -0.1, 0.98);
-        netoGroup.add(blushL, blushR);
+        // 3. Ojos expresivos con brillos blancos
+        const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0x0b141a, roughness: 0.08, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 });
+        const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        function buildEye(xPos, yPos) {
+          const g = new THREE.Group();
+          const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.135, 28, 28), eyeMat);
+          eyeball.scale.set(0.95, 1.12, 0.52);
+          const glintBig = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), glintMat);
+          glintBig.position.set(-0.042, 0.052, 0.068);
+          const glintSmall = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), glintMat);
+          glintSmall.position.set(0.042, -0.04, 0.068);
+          g.add(eyeball, glintBig, glintSmall);
+          g.position.set(xPos, yPos, 1.05);
+          return g;
+        }
+        const eyeGroupL = buildEye(-0.34, 0.16);
+        const eyeGroupR = buildEye(0.34, 0.16);
+        neto.add(eyeGroupL, eyeGroupR);
 
-        // Ojos sin cejas
-        const eyeGeo = new THREE.SphereGeometry(0.14, 18, 18);
-        const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b1922, roughness: 0.15 });
-        const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
-        const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
-        eyeL.scale.set(1, 1.15, 0.45);
-        eyeR.scale.set(1, 1.15, 0.45);
-        eyeL.position.set(-0.34, 0.22, 1.03);
-        eyeR.position.set(0.34, 0.22, 1.03);
-        netoGroup.add(eyeL, eyeR);
+        // Mejillas sonrojadas menta
+        const cheekGeo = new THREE.SphereGeometry(0.145, 20, 20);
+        cheekGeo.scale(1.22, 0.62, 0.32);
+        const cheekMat = new THREE.MeshPhysicalMaterial({ color: 0x6ee7b7, emissive: 0x064e3b, emissiveIntensity: 0.25, roughness: 0.45, transparent: true, opacity: 0.58 });
+        const cheekL = new THREE.Mesh(cheekGeo, cheekMat);
+        cheekL.position.set(-0.56, -0.14, 0.96); cheekL.rotation.set(0.08, -0.38, 0.14);
+        const cheekR = new THREE.Mesh(cheekGeo, cheekMat);
+        cheekR.position.set(0.56, -0.14, 0.96); cheekR.rotation.set(0.08, 0.38, -0.14);
+        neto.add(cheekL, cheekR);
 
-        // Lentes negros afelpados sin patitas
-        const feltBlack = makeNetoFurTex('#181d22');
-        const glassesMat = new THREE.MeshStandardMaterial({ map: feltBlack, bumpMap: feltBlack, bumpScale: 0.03, roughness: 0.95 });
-        const rimGeo = new THREE.TorusGeometry(0.24, 0.042, 12, 28);
-        const rimL = new THREE.Mesh(rimGeo, glassesMat);
-        const rimR = new THREE.Mesh(rimGeo, glassesMat);
-        rimL.position.set(-0.34, 0.22, 1.09);
-        rimR.position.set(0.34, 0.22, 1.09);
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.05), glassesMat);
-        bridge.position.set(0, 0.24, 1.1);
-        netoGroup.add(rimL, rimR, bridge);
+        // 4. Bigote Banana Bob D-shape afelpado con líneas verticales negras
+        const mustacheGroup = new THREE.Group();
+        const dShape = new THREE.Shape();
+        dShape.moveTo(-0.34, -0.07);
+        dShape.bezierCurveTo(-0.14, -0.09, 0.14, -0.09, 0.34, -0.07);
+        dShape.bezierCurveTo(0.36, 0.08, 0.18, 0.17, 0.0, 0.17);
+        dShape.bezierCurveTo(-0.18, 0.17, -0.36, 0.08, -0.34, -0.07);
+        const dGeo = new THREE.ExtrudeGeometry(dShape, { depth: 0.145, bevelEnabled: true, bevelSegments: 12, steps: 3, bevelSize: 0.068, bevelThickness: 0.068, curveSegments: 36 });
+        dGeo.center();
+        const mPos = dGeo.attributes.position, mUv = dGeo.attributes.uv;
+        for (let i = 0; i < mPos.count; i++) {
+          const x = mPos.getX(i), y = mPos.getY(i);
+          mPos.setXYZ(i, x, y, mPos.getZ(i) - x * x * 0.24);
+          mUv.setXY(i, (x + 0.45) / 0.9, (y + 0.25) / 0.5);
+        }
+        dGeo.computeVertexNormals();
+        const mustacheTex = createNetoMustacheTex();
+        mustacheGroup.add(new THREE.Mesh(dGeo, new THREE.MeshStandardMaterial({ map: mustacheTex, bumpMap: mustacheTex, bumpScale: 0.032, color: 0xffffff, roughness: 1.0 })));
+        addNetoFurShells(mustacheGroup, dGeo, 0x3b2113, 6, 0.095);
+        mustacheGroup.position.set(0, -0.27, 1.12);
+        mustacheGroup.scale.set(0.68, 0.68, 0.78);
+        mustacheGroup.rotation.z = -0.02;
+        neto.add(mustacheGroup);
 
-        // Bigote café oscuro afelpado con líneas verticales negras
-        const mustacheTex = makeNetoFurTex('#4a2f1d', 'rgba(15,18,22,0.55)', true);
-        const mustacheMat = new THREE.MeshStandardMaterial({ map: mustacheTex, bumpMap: mustacheTex, bumpScale: 0.04, roughness: 0.92 });
-        const mustache = new THREE.Mesh(new THREE.SphereGeometry(0.32, 22, 16), mustacheMat);
-        mustache.scale.set(1.25, 0.48, 0.35);
-        mustache.position.set(0, -0.26, 1.08);
-        netoGroup.add(mustache);
+        // 5. Lentes negros afelpados sin patitas
+        const glassesGroup = new THREE.Group();
+        const blackFeltTex = createNetoFurTex('#14171c', ['#090b0e', '#1f232b', '#2c313b', '#101216'], 3600, 256);
+        const blackFrameMat = new THREE.MeshStandardMaterial({ map: blackFeltTex, bumpMap: blackFeltTex, bumpScale: 0.04, color: 0xffffff, roughness: 1.0 });
+        const rimGeo = new THREE.TorusGeometry(0.28, 0.032, 18, 44);
+        const lensRimL = new THREE.Mesh(rimGeo, blackFrameMat); lensRimL.position.x = -0.34; addNetoFurShells(lensRimL, rimGeo, 0x1a1d22, 4, 0.075);
+        const lensRimR = new THREE.Mesh(rimGeo, blackFrameMat); lensRimR.position.x = 0.34; addNetoFurShells(lensRimR, rimGeo, 0x1a1d22, 4, 0.075);
+        const bridgeCurve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.08, 0.03, 0), new THREE.Vector3(0, 0.1, 0.03), new THREE.Vector3(0.08, 0.03, 0));
+        const bridgeGeo = new THREE.TubeGeometry(bridgeCurve, 14, 0.024, 10, false);
+        const bridge = new THREE.Mesh(bridgeGeo, blackFrameMat); addNetoFurShells(bridge, bridgeGeo, 0x1a1d22, 4, 0.075);
+        glassesGroup.add(lensRimL, lensRimR, bridge);
+        glassesGroup.position.set(0, 0.16, 1.13);
+        neto.add(glassesGroup);
 
-        // Sombrero bombín esmeralda/carbón con cinta dorada y $
+        // 6. Sombrero bombín glossy con domo, cinta dorada y $
         const hatGroup = new THREE.Group();
-        const hatMat = new THREE.MeshPhysicalMaterial({ color: 0x1d4d46, roughness: 0.32, clearcoat: 0.45 });
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.96, 0.07, 28), hatMat);
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.62, 28), hatMat);
-        crown.position.y = 0.33;
-        const band = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.625, 0.635, 0.14, 28),
-          new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.65, roughness: 0.3 })
-        );
-        band.position.y = 0.1;
-        const coin = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.17, 0.17, 0.05, 22),
-          new THREE.MeshStandardMaterial({ map: makeNetoDollarTex(), roughness: 0.35 })
-        );
-        coin.rotation.x = Math.PI / 2;
-        coin.position.set(0, 0.1, 0.62);
-        hatGroup.add(brim, crown, band, coin);
+        const hatMat = new THREE.MeshPhysicalMaterial({ color: 0x163f34, roughness: 0.22, metalness: 0.08, clearcoat: 0.78, clearcoatRoughness: 0.18 });
+        const brimGeo = new THREE.CylinderGeometry(0.86, 0.94, 0.08, 44); brimGeo.scale(1.08, 1, 1.0);
+        hatGroup.add(new THREE.Mesh(brimGeo, hatMat));
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.64, 44), hatMat); crown.position.y = 0.33; hatGroup.add(crown);
+        const domeGeo = new THREE.SphereGeometry(0.56, 44, 22, 0, Math.PI * 2, 0, Math.PI * 0.5); domeGeo.scale(1, 0.48, 1);
+        const dome = new THREE.Mesh(domeGeo, hatMat); dome.position.y = 0.65; hatGroup.add(dome);
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.618, 0.628, 0.14, 44), new THREE.MeshStandardMaterial({ color: 0xf3c65f, metalness: 0.78, roughness: 0.24 }));
+        band.position.y = 0.12; hatGroup.add(band);
+
+        const coinCanvas = document.createElement('canvas'); coinCanvas.width = 128; coinCanvas.height = 128;
+        const cctx = coinCanvas.getContext('2d');
+        cctx.fillStyle = '#f3c65f'; cctx.beginPath(); cctx.arc(64, 64, 62, 0, Math.PI * 2); cctx.fill();
+        cctx.strokeStyle = '#9f6c16'; cctx.lineWidth = 8; cctx.stroke();
+        cctx.save(); cctx.translate(64, 66); cctx.rotate(0.18);
+        cctx.fillStyle = '#102822'; cctx.font = 'bold 80px Inter, system-ui, sans-serif'; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+        cctx.fillText('$', 0, 2); cctx.restore();
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 28), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(coinCanvas), metalness: 0.72, roughness: 0.25 }));
+        coin.rotation.x = Math.PI / 2; coin.rotation.y = Math.PI / 2; coin.position.set(0, 0.13, 0.64);
+        hatGroup.add(coin);
         hatGroup.position.set(0.30, 1.01, -0.02);
-        hatGroup.rotation.z = -0.25;
-        netoGroup.add(hatGroup);
+        hatGroup.rotation.set(0.06, 0, -0.25);
+        neto.add(hatGroup);
 
         netoState.renderer = renderer;
         netoState.scene = scene;
         netoState.camera = camera;
-        netoState.netoGroup = netoGroup;
+        netoState.netoGroup = neto;
+        netoState.clayMat = clayMat;
         netoState.hatGroup = hatGroup;
-        netoState.eyeL = eyeL;
-        netoState.eyeR = eyeR;
+        netoState.mustacheGroup = mustacheGroup;
+        netoState.eyeGroupL = eyeGroupL;
+        netoState.eyeGroupR = eyeGroupR;
         netoState.clock = new THREE.Clock();
 
         resumeNeto3D();
@@ -2299,34 +2436,52 @@
       }
     }
 
+    function resizeNeto3D() {
+      if (!netoState.renderer || !netoState.camera) return;
+      const stage = document.getElementById('neto-stage');
+      if (!stage) return;
+      const w = Math.max(260, stage.clientWidth);
+      const h = Math.max(200, stage.clientHeight);
+      netoState.camera.aspect = w / h;
+      netoState.camera.updateProjectionMatrix();
+      netoState.renderer.setSize(w, h);
+    }
+
     function resumeNeto3D() {
-      if (!netoState.renderer || netoState.animId || activeTab !== 'neto' || document.hidden) return;
+      if (!netoState.renderer || netoState.animId || !netoState.open || document.hidden) return;
       const tick = () => {
-        if (activeTab !== 'neto' || document.hidden) {
+        if (!netoState.open || document.hidden) {
           netoState.animId = null;
           return;
         }
         netoState.animId = requestAnimationFrame(tick);
-        const t = netoState.clock.getElapsedTime();
-        netoState.impulse = Math.max(0, netoState.impulse - 0.04);
-        const bounce = Math.sin(netoState.impulse * Math.PI) * 0.18;
+        const dt = Math.min(netoState.clock.getDelta(), 0.05);
+        const t = netoState.clock.elapsedTime;
 
-        netoState.netoGroup.position.y = Math.sin(t * 1.6) * 0.06 + bounce;
-        netoState.netoGroup.rotation.y += ((netoState.pointer.x * 0.35) - netoState.netoGroup.rotation.y) * 0.08;
-        netoState.netoGroup.rotation.x += ((-netoState.pointer.y * 0.18) - netoState.netoGroup.rotation.x) * 0.08;
-        netoState.netoGroup.scale.set(1 + bounce * 0.6, 1 - bounce * 0.5, 1 + bounce * 0.4);
+        netoState.impulse = Math.max(0, netoState.impulse - dt * 2.4);
+        netoState.wiggle = Math.max(0, netoState.wiggle - dt * 1.9);
+        const squash = Math.sin(netoState.impulse * Math.PI) * 0.14;
+
+        netoState.netoGroup.position.y = -0.18 + Math.sin(t * 1.8) * 0.065 + squash * 0.55;
+        netoState.netoGroup.rotation.y += (netoState.pointer.x * 0.36 - netoState.netoGroup.rotation.y) * Math.min(1, dt * 6);
+        netoState.netoGroup.rotation.x += (netoState.pointer.y * 0.18 - netoState.netoGroup.rotation.x) * Math.min(1, dt * 6);
+        netoState.netoGroup.rotation.z = Math.sin(t * 1.1) * 0.03;
+        netoState.netoGroup.scale.set(1 + squash, 1 - squash * 0.85, 1 + squash * 0.5);
+        netoState.mustacheGroup.rotation.z = -0.02 + Math.sin(t * 20) * netoState.wiggle * 0.1;
 
         if (netoState.winkTimer > 0) {
-          netoState.winkTimer = Math.max(0, netoState.winkTimer - 0.02);
-          netoState.eyeR.scale.y = 0.12;
+          netoState.winkTimer = Math.max(0, netoState.winkTimer - dt);
+          netoState.eyeGroupR.scale.y = 0.12;
+          netoState.eyeGroupL.scale.y = 1.0;
         } else {
-          const blink = Math.sin(t * 2.2) > 0.985 ? 0.12 : 1.15;
-          netoState.eyeL.scale.y = blink;
-          netoState.eyeR.scale.y = blink;
+          const sy = (t % 4.3) > 4.14 ? 0.12 : 1.0;
+          netoState.eyeGroupL.scale.y = sy;
+          netoState.eyeGroupR.scale.y = sy;
         }
+
         netoState.hatGroup.rotation.z = netoState.mood === 'thinking'
           ? -0.25 + Math.sin(t * 7) * 0.06
-          : -0.25;
+          : (NETO_MOOD_STYLE[netoState.mood] ? NETO_MOOD_STYLE[netoState.mood].tilt : -0.25);
 
         netoState.renderer.render(netoState.scene, netoState.camera);
       };
@@ -2350,9 +2505,8 @@
       const s = document.createElement('script');
       s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
       s.onload = () => {
-        netoState.threeLoaded = true;
         netoState.threeLoading = false;
-        if (activeTab === 'neto') initNetoThree();
+        if (netoState.open) initNetoThree();
       };
       s.onerror = () => {
         netoState.threeLoading = false;
@@ -2365,12 +2519,14 @@
     if (netoStageEl) {
       netoStageEl.addEventListener('pointermove', (e) => {
         const rect = netoStageEl.getBoundingClientRect();
-        netoState.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        netoState.pointer.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+        netoState.pointer.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+        netoState.pointer.y = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
       });
-      netoStageEl.addEventListener('click', () => {
-        netoState.impulse = 1;
-        netoState.winkTimer = 0.3;
+      netoStageEl.addEventListener('pointerdown', (e) => {
+        const rect = netoStageEl.getBoundingClientRect();
+        netoState.pointer.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+        netoState.pointer.y = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
+        netoState.impulse = 1.0; netoState.wiggle = 1.0; netoState.winkTimer = 0.42;
         setNetoMood('happy', 'Neto · Guiño', 'Todo calculado en código desde Sheets; listo para analizar.');
       });
     }
@@ -2378,8 +2534,7 @@
     const winkBtn = document.getElementById('neto-wink-btn');
     if (winkBtn) {
       winkBtn.addEventListener('click', () => {
-        netoState.impulse = 1;
-        netoState.winkTimer = 0.35;
+        netoState.impulse = 1.0; netoState.wiggle = 1.0; netoState.winkTimer = 0.72;
         setNetoMood('happy', 'Neto · Guiño', 'Liquidez protegida. Pregúntame antes de gastar.');
       });
     }
@@ -2390,8 +2545,8 @@
       box.classList.remove('hidden');
       const div = document.createElement('div');
       div.className = role === 'user'
-        ? 'bg-emerald-500/15 border border-emerald-400/25 rounded-xl px-3 py-2 text-[#eaf6f2]'
-        : 'bg-[#081520] border border-white/10 rounded-xl px-3 py-2 text-[#98b8ad] whitespace-pre-line';
+        ? 'bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-slate-800'
+        : 'bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 whitespace-pre-line';
       div.textContent = (role === 'user' ? 'Tú: ' : 'Neto: ') + text;
       box.appendChild(div);
       while (box.children.length > 6) box.removeChild(box.firstChild);
@@ -2403,7 +2558,7 @@
         setNetoMood('alert', 'Neto · Token requerido', 'Configura tu API Token en Config antes de consultar a Neto.');
         return;
       }
-      netoState.impulse = 1;
+      netoState.impulse = 1.0; netoState.wiggle = 0.8;
       setNetoMood('thinking', 'Neto · Analizando', 'Consultando tu snapshot real en Google Sheets...');
       appendNetoHistory('user', message);
       netoState.history.push({ role: 'user', text: message });
@@ -2427,8 +2582,7 @@
           setNetoMood(data.mood || 'calm', 'Hola, soy Neto', data.reply);
           appendNetoHistory('model', data.reply);
         } else {
-          const msg = (data && data.error) ? data.error : 'Error al consultar a Neto';
-          setNetoMood('alert', 'Neto · Alerta', msg);
+          setNetoMood('alert', 'Neto · Alerta', (data && data.error) ? data.error : 'Error al consultar a Neto');
         }
       } catch (err) {
         setNetoMood('alert', 'Neto · Sin conexión', `No pude conectar con el backend (${err.message || err}).`);
@@ -2453,18 +2607,11 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pauseNeto3D();
-      else if (activeTab === 'neto') resumeNeto3D();
+      else if (netoState.open) resumeNeto3D();
     });
 
     window.addEventListener('resize', () => {
-      if (!netoState.renderer || !netoState.camera || activeTab !== 'neto') return;
-      const stage = document.getElementById('neto-stage');
-      if (!stage) return;
-      const w = stage.clientWidth || 360;
-      const h = stage.clientHeight || 250;
-      netoState.camera.aspect = w / h;
-      netoState.camera.updateProjectionMatrix();
-      netoState.renderer.setSize(w, h);
+      if (netoState.open) resizeNeto3D();
     });
   </script>
 </body>
