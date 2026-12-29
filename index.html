@@ -40,6 +40,25 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-900">
 
+  <!-- PANTALLA DE BLOQUEO PRIVADO (EXIGE TOKEN CFP EN DISPOSITIVOS NUEVOS) -->
+  <div id="auth-gate" class="hidden fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center font-extrabold text-lg shadow-sm">NeT</div>
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">Acceso Privado</h2>
+        <p class="text-xs text-slate-500 mt-1">Ingresa tu token de seguridad CFP para acceder a tus finanzas.</p>
+      </div>
+      <form id="auth-gate-form" class="space-y-3">
+        <input id="auth-gate-input" type="password" placeholder="Token CFP..." autocomplete="off" required
+               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-center font-semibold focus:outline-none focus:border-emerald-500" />
+        <p id="auth-gate-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button id="auth-gate-btn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition-colors">
+          Verificar y Entrar
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- ========================================================= -->
   <!-- CONTENEDOR PRINCIPAL                                      -->
   <!-- ========================================================= -->
@@ -2073,9 +2092,50 @@
         }
       });
     }
-    loadLocalState();
-    calcularYRenderizar();
-    syncFromServer();
+    async function verificarYDesbloquear(tokenInput) {
+      const btn = document.getElementById('auth-gate-btn');
+      const errEl = document.getElementById('auth-gate-error');
+      const tok = String(tokenInput || '').trim();
+      if (!tok) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+      if (errEl) errEl.classList.add('hidden');
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(tok)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok) {
+          API_TOKEN = tok;
+          localStorage.setItem('cfp_api_token', tok);
+          const inp = document.getElementById('cfg-api-token');
+          if (inp) inp.value = tok;
+          document.getElementById('auth-gate').classList.add('hidden');
+          loadLocalState();
+          calcularYRenderizar();
+          syncFromServer(true);
+        } else {
+          if (errEl) { errEl.textContent = 'Token incorrecto. Acceso denegado.'; errEl.classList.remove('hidden'); }
+        }
+      } catch (e) {
+        if (errEl) { errEl.textContent = `No se pudo validar (${e.message || e}).`; errEl.classList.remove('hidden'); }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verificar y Entrar'; }
+      }
+    }
+
+    const authFormEl = document.getElementById('auth-gate-form');
+    if (authFormEl) {
+      authFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        verificarYDesbloquear(document.getElementById('auth-gate-input').value);
+      });
+    }
+
+    if (!API_TOKEN) {
+      document.getElementById('auth-gate').classList.remove('hidden');
+    } else {
+      loadLocalState();
+      calcularYRenderizar();
+      syncFromServer();
+    }
 
     // =========================================================
     // NETO 3D CHATBOT BUBBLE (EXACT PREVIEW MODEL + LAZY MOUNT)
