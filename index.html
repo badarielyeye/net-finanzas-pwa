@@ -641,8 +641,8 @@
     </button>
 
     <!-- MODAL CHATBOT NETO (COMPLETO O CERRABLE, FONDO LIMPIO SIN CAJA AZUL OSCURA) -->
-    <div id="neto-chat-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div id="neto-chat-shell" class="w-full sm:max-w-md h-[92dvh] sm:h-auto sm:max-h-[90dvh] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all">
+    <div id="neto-chat-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none">
+      <div id="neto-chat-shell" class="w-full sm:max-w-md h-[76dvh] sm:h-auto sm:max-h-[85dvh] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all">
         <div class="flex items-center justify-between px-4 pt-3.5 pb-1 shrink-0">
           <div class="flex items-center gap-2">
             <span id="neto-mood-badge" class="text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">CALM</span>
@@ -680,7 +680,7 @@
             <p id="neto-reply" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line max-h-44 overflow-y-auto">Listo para proyectar tu cierre de mes, recomendarte qué tarjeta usar y cuidar tu liquidez real.</p>
           </div>
 
-          <div id="neto-history" class="hidden flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+          <div id="neto-history" class="hidden flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2 pr-1 text-xs"></div>
 
           <div class="grid grid-cols-4 gap-1.5 shrink-0">
             <button type="button" data-neto-q="Dame una radiografía rápida de mi liquidez real hoy" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Radiografía</button>
@@ -2218,6 +2218,8 @@
 
     function openNetoChat() {
       netoState.open = true;
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
       const modal = document.getElementById('neto-chat-modal');
       if (modal) modal.classList.remove('hidden');
       mountNeto3D();
@@ -2226,6 +2228,8 @@
 
     function closeNetoChat() {
       netoState.open = false;
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
       const modal = document.getElementById('neto-chat-modal');
       if (modal) modal.classList.add('hidden');
       pauseNeto3D();
@@ -2236,9 +2240,9 @@
       const shell = document.getElementById('neto-chat-shell');
       if (!shell) return;
       if (netoState.fullscreen) {
-        shell.className = 'w-full h-[100dvh] bg-white/98 backdrop-blur-xl flex flex-col overflow-hidden transition-all';
+        shell.className = 'w-full h-[100dvh] bg-gradient-to-b from-slate-50 to-white flex flex-col overflow-hidden transition-all pt-[env(safe-area-inset-top)]';
       } else {
-        shell.className = 'w-full sm:max-w-md h-[92dvh] sm:h-auto sm:max-h-[90dvh] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all';
+        shell.className = 'w-full sm:max-w-md h-[76dvh] sm:h-auto sm:max-h-[85dvh] bg-white/95 backdrop-blur-xl border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all';
       }
       setTimeout(() => resizeNeto3D(), 60);
     }
@@ -2651,9 +2655,9 @@
       box.classList.remove('hidden');
       const div = document.createElement('div');
       div.className = role === 'user'
-        ? 'bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-slate-800'
-        : 'bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 whitespace-pre-line';
-      div.textContent = (role === 'user' ? 'Tú: ' : 'Neto: ') + text;
+        ? 'ml-auto max-w-[85%] bg-emerald-600 text-white rounded-2xl rounded-br-sm px-3 py-2 shadow-sm'
+        : 'mr-auto max-w-[88%] bg-slate-100 text-slate-800 rounded-2xl rounded-bl-sm px-3 py-2 border border-slate-200/70 whitespace-pre-line';
+      div.textContent = text;
       box.appendChild(div);
       while (box.children.length > 6) box.removeChild(box.firstChild);
       box.scrollTop = box.scrollHeight;
@@ -2691,7 +2695,7 @@
         if (data && data.ok) {
           netoState.history.push({ role: 'model', text: data.reply });
           netoState.history = netoState.history.slice(-6);
-          setNetoMood(data.mood || 'calm', 'Hola, soy Neto', data.reply);
+          setNetoMood(data.mood || 'calm', 'Asesor Neto', 'Listo para ayudarte con tu liquidez.');
           appendNetoHistory('model', data.reply);
         } else {
           setNetoMood('alert', 'Neto · Alerta', (data && data.error) ? data.error : 'Error al consultar a Neto');
