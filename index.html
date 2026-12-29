@@ -1300,7 +1300,7 @@
       const porCat = {};
       let total = 0;
       movimientos
-        .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo')
+        .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo' && m.categoria !== 'Ajuste Saldo')
         .filter(m => fMes === 'Todos' || String(m.fecha || '').slice(0, 7) === fMes)
         .forEach(m => {
           const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
