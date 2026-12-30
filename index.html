@@ -1680,16 +1680,26 @@
           ? 'action-pill px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-white border-slate-900 shadow-sm'
           : 'action-pill px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
       });
-      document.getElementById('action-hint').textContent = actionHints[action];
+      document.getElementById('action-hint').textContent = actionHints[action] || '';
 
       const isPagoTC = action === 'Pago Tarjeta';
+      const isTerceroBanco = action === 'Tránsito Papás' || action === 'Devolución Papás';
       document.getElementById('f-tarjeta-wrap').classList.toggle('hidden', !isPagoTC);
-      document.getElementById('f-cat-wrap').classList.toggle('hidden', isPagoTC);
-      document.getElementById('f-cuenta-label').textContent = isPagoTC ? 'Cuenta Salida (Banco)' : 'Cuenta / Tarjeta';
+      document.getElementById('f-cat-wrap').classList.toggle('hidden', isPagoTC || isTerceroBanco);
+      document.getElementById('f-cuenta-label').textContent = isPagoTC
+        ? 'Cuenta Salida (Banco)'
+        : (isTerceroBanco ? 'Cuenta (Banco / Efectivo)' : 'Cuenta / Tarjeta');
 
-      // Auto-ajustar responsable permitido según acción y cuenta
+      const cuentaSel = document.getElementById('f-cuenta');
+      const allCuentaOpts = [...cuentasBancoIds, 'Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'];
+      const allowedCuentas = (isPagoTC || isTerceroBanco) ? cuentasBancoIds : allCuentaOpts;
+      const prevCta = cuentaSel.value;
+      cuentaSel.innerHTML = allowedCuentas.map(c => `<option value="${c}">${c}</option>`).join('');
+      cuentaSel.value = allowedCuentas.includes(prevCta) ? prevCta : allowedCuentas[0];
+
+      syncCuentaYMoneda(cuentaSel, cuentaSel, document.getElementById('f-moneda'));
       actualizarOpcionesResponsable(action);
-      if (action === 'Tránsito Papás' || action === 'Devolución Papás') {
+      if (isTerceroBanco) {
         document.getElementById('f-cat').value = 'Dinero Mamá';
       }
     }
@@ -1818,9 +1828,20 @@
       const delBtn = document.getElementById('btn-delete-mov');
       if (delBtn) delBtn.classList.remove('hidden');
       document.getElementById('f-fecha').value = m.fecha;
-      setActionPill(m.tipo);
+
+      let mappedAction = m.tipo;
+      if (m.tipo === 'Tránsito') mappedAction = 'Tránsito Papás';
+      else if (m.tipo === 'Gasto' && (m.responsable === 'Mamá' || m.responsable === 'Papá') && cuentasBancoIds.includes(m.cuenta)) {
+        mappedAction = 'Devolución Papás';
+      }
+      setActionPill(mappedAction);
+
+      const cuentaSel = document.getElementById('f-cuenta');
+      if (Array.from(cuentaSel.options).some(o => o.value === m.cuenta)) {
+        cuentaSel.value = m.cuenta;
+      }
+      actualizarOpcionesResponsable(mappedAction);
       document.getElementById('f-resp').value = m.responsable || 'Yo';
-      document.getElementById('f-cuenta').value = m.cuenta;
       syncCategoriasSelect();
       const catSel = document.getElementById('f-cat');
       if (m.categoria && !Array.from(catSel.options).some(o => o.value === m.categoria)) {
@@ -2048,19 +2069,26 @@
       if (editingMovId !== null) {
         const montoCS = moneda === 'CS' ? monto : 0;
         const montoUSD = moneda === 'USD' ? monto : 0;
+        const terceroEdit = resp === 'Yo' ? 'Mamá' : resp;
+        const tipoEdit = currentAction === 'Tránsito Papás' ? 'Tránsito'
+          : (currentAction === 'Devolución Papás' ? 'Gasto' : currentAction);
+        const catEdit = (currentAction === 'Tránsito Papás' || currentAction === 'Devolución Papás')
+          ? `Dinero ${terceroEdit}` : cat;
+        const respEdit = (currentAction === 'Tránsito Papás' || currentAction === 'Devolución Papás')
+          ? terceroEdit : resp;
         const idx = movimientos.findIndex(m => m.id === editingMovId);
         if (idx !== -1) {
           movimientos[idx] = {
             ...movimientos[idx],
             fecha,
-            tipo: currentAction,
-            categoria: cat,
+            tipo: tipoEdit,
+            categoria: catEdit,
             subcategoria: subcat,
             cuenta,
             montoCS,
             montoUSD,
-            responsable: resp,
-            concepto: concepto || cat
+            responsable: respEdit,
+            concepto: concepto || catEdit
           };
         }
         closeModal();
@@ -2305,18 +2333,21 @@
       showToast(`Categoría "${cat}" agregada al semáforo`);
     }
 
+    function sumCuentaValor_(id, isUSD) {
+      let ing = 0, trans = 0, gas = 0;
+      movimientos.filter(m => m.cuenta === id).forEach(m => {
+        const v = isUSD
+          ? (Number(m.montoUSD || 0) + (Number(m.montoCS || 0) / tasaCambio))
+          : (Number(m.montoCS || 0) + (Number(m.montoUSD || 0) * tasaCambio));
+        if (m.tipo === 'Ingreso') ing += v;
+        else if (m.tipo === 'Tránsito') trans += v;
+        else if (m.tipo === 'Gasto') gas += v;
+      });
+      return Number(((ing + trans) - gas).toFixed(2));
+    }
+
     function cargarValoresActualesEnReset() {
-      const sumCta = (id, isUSD) => {
-        const col = isUSD ? 'montoUSD' : 'montoCS';
-        let ing = 0, trans = 0, gas = 0;
-        movimientos.filter(m => m.cuenta === id).forEach(m => {
-          const v = Number(m[col] || 0);
-          if (m.tipo === 'Ingreso') ing += v;
-          else if (m.tipo === 'Tránsito') trans += v;
-          else if (m.tipo === 'Gasto') gas += v;
-        });
-        return Number(((ing + trans) - gas).toFixed(2));
-      };
+      const sumCta = sumCuentaValor_;
       const sumTC = (id, resp = 'Yo') => {
         let g = 0, i = 0;
         movimientos.filter(m => m.cuenta === id && m.responsable === resp).forEach(m => {
@@ -2357,17 +2388,7 @@
     function aplicarAjusteSaldos() {
       const hoy = new Date().toISOString().slice(0, 10);
       const val = (id) => parseFloat(document.getElementById(id).value) || 0;
-      const sumCta = (id, isUSD) => {
-        const col = isUSD ? 'montoUSD' : 'montoCS';
-        let ing = 0, trans = 0, gas = 0;
-        movimientos.filter(m => m.cuenta === id).forEach(m => {
-          const v = Number(m[col] || 0);
-          if (m.tipo === 'Ingreso') ing += v;
-          else if (m.tipo === 'Tránsito') trans += v;
-          else if (m.tipo === 'Gasto') gas += v;
-        });
-        return Number(((ing + trans) - gas).toFixed(2));
-      };
+      const sumCta = sumCuentaValor_;
       const sumTC = (id, resp = 'Yo') => {
         let g = 0, i = 0;
         movimientos.filter(m => m.cuenta === id && m.responsable === resp).forEach(m => {
