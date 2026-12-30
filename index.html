@@ -2814,7 +2814,10 @@
       setNetoMood('thinking', 'Neto · Analizando', 'Consultando tu snapshot real en Google Sheets...');
       appendNetoHistory('user', message);
       netoState.history.push({ role: 'user', text: message });
-      netoState.history = netoState.history.slice(-6);
+      netoState.history = netoState.history.slice(-8);
+
+      const nowLocal = new Date();
+      const clientDate = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
 
       try {
         const res = await fetch(API_URL, {
@@ -2825,6 +2828,7 @@
             token: API_TOKEN,
             message,
             history: netoState.history,
+            clientDate,
             clientConfig: {
               compromisos,
               presupuestosConfig,
@@ -2836,7 +2840,7 @@
         const data = await res.json();
         if (data && data.ok) {
           netoState.history.push({ role: 'model', text: data.reply });
-          netoState.history = netoState.history.slice(-6);
+          netoState.history = netoState.history.slice(-8);
           setNetoMood(data.mood || 'calm', 'Asesor Neto', 'Listo para ayudarte con tu liquidez.');
           appendNetoHistory('model', data.reply);
         } else {
