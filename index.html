@@ -1244,7 +1244,9 @@
 
         movimientos.forEach(m => {
           if (m.cuenta !== cta.id) return;
-          const v = Number(m[col] || 0);
+          const v = cta.isUSD
+            ? (Number(m.montoUSD || 0) + (Number(m.montoCS || 0) / tasaCambio))
+            : (Number(m.montoCS || 0) + (Number(m.montoUSD || 0) * tasaCambio));
           if (m.tipo === 'Ingreso') ing += v;
           if (m.tipo === 'Tránsito') trans += v;
           if (m.tipo === 'Gasto') {
@@ -1709,7 +1711,31 @@
       if (opciones.includes(prev)) sel.value = prev;
     }
 
-    document.getElementById('f-cuenta').addEventListener('change', () => actualizarOpcionesResponsable());
+    function syncCuentaYMoneda(sourceEl, cuentaEl, monedaEl) {
+      if (!cuentaEl || !monedaEl) return;
+      const c = cuentaEl.value;
+      if (!cuentasBancoIds.includes(c)) return;
+      if (sourceEl === cuentaEl) {
+        monedaEl.value = (c === 'BAC USD' || c === 'Efectivo $') ? 'USD' : 'CS';
+      } else if (sourceEl === monedaEl) {
+        if (monedaEl.value === 'USD') {
+          if (c === 'BAC C$' || c === 'Lafise C$') cuentaEl.value = 'BAC USD';
+          else if (c === 'Efectivo') cuentaEl.value = 'Efectivo $';
+        } else {
+          if (c === 'BAC USD') cuentaEl.value = 'BAC C$';
+          else if (c === 'Efectivo $') cuentaEl.value = 'Efectivo';
+        }
+      }
+    }
+
+    document.getElementById('f-cuenta').addEventListener('change', () => {
+      syncCuentaYMoneda(document.getElementById('f-cuenta'), document.getElementById('f-cuenta'), document.getElementById('f-moneda'));
+      actualizarOpcionesResponsable();
+    });
+    document.getElementById('f-moneda').addEventListener('change', () => {
+      syncCuentaYMoneda(document.getElementById('f-moneda'), document.getElementById('f-cuenta'), document.getElementById('f-moneda'));
+      actualizarOpcionesResponsable();
+    });
 
     document.querySelectorAll('.action-pill').forEach(p => {
       p.addEventListener('click', () => setActionPill(p.dataset.action));
@@ -3382,9 +3408,10 @@
       syncFieldConstraints(true);
       refreshImpact();
 
-      accionSel.addEventListener('change', () => { syncFieldConstraints(false); refreshImpact(); });
-      cuentaSel.addEventListener('change', () => { syncFieldConstraints(false); refreshImpact(); });
-      [fechaInp, monedaSel, montoInp, catSel, destSel, respSel, concInp].forEach(el => {
+      accionSel.addEventListener('change', () => { syncFieldConstraints(false); syncCuentaYMoneda(cuentaSel, cuentaSel, monedaSel); refreshImpact(); });
+      cuentaSel.addEventListener('change', () => { syncFieldConstraints(false); syncCuentaYMoneda(cuentaSel, cuentaSel, monedaSel); refreshImpact(); });
+      monedaSel.addEventListener('change', () => { syncCuentaYMoneda(monedaSel, cuentaSel, monedaSel); syncFieldConstraints(false); refreshImpact(); });
+      [fechaInp, montoInp, catSel, destSel, respSel, concInp].forEach(el => {
         el.addEventListener('input', refreshImpact);
         el.addEventListener('change', refreshImpact);
       });
