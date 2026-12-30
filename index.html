@@ -1016,8 +1016,10 @@
     let customCategorias = [];
     let customSubcategorias = {};
     let editingMovId = null;
+    const DEFAULT_NETO_ROL = 'Especialista en campañas digitales y automatización (licenciado), con aspiración a continuidad educativa (posgrado, diplomado o maestría) y desarrollo profesional (cursos, herramientas de IA y captación de clientes de negocio)';
+    const OLD_NETO_ROL = 'Especialista en campañas digitales y automatización + estudiante de maestría';
     let netoPerfil = {
-      rol: 'Especialista en campañas digitales y automatización + estudiante de maestría',
+      rol: DEFAULT_NETO_ROL,
       criterioCompras: 'Distinguir inversión en herramientas de productividad/trabajo vs. caprichos o impulsos',
       entorno: 'Pareja (Salida Novia) y fondos en tránsito/reembolsos de Mamá y Papá estrictamente separados',
       notas: []
@@ -1072,6 +1074,7 @@
         }
         if (data.netoPerfil && typeof data.netoPerfil === 'object') {
           netoPerfil = { ...netoPerfil, ...data.netoPerfil, notas: Array.isArray(data.netoPerfil.notas) ? data.netoPerfil.notas : [] };
+          if (!netoPerfil.rol || netoPerfil.rol === OLD_NETO_ROL) netoPerfil.rol = DEFAULT_NETO_ROL;
         }
         syncCategoriasSelect();
       } catch (_) {}
@@ -1139,6 +1142,7 @@
         if (cfg.customSubcategorias && typeof cfg.customSubcategorias === 'object') customSubcategorias = cfg.customSubcategorias;
         if (cfg.netoPerfil && typeof cfg.netoPerfil === 'object') {
           netoPerfil = { ...netoPerfil, ...cfg.netoPerfil, notas: Array.isArray(cfg.netoPerfil.notas) ? cfg.netoPerfil.notas : [] };
+          if (!netoPerfil.rol || netoPerfil.rol === OLD_NETO_ROL) netoPerfil.rol = DEFAULT_NETO_ROL;
         }
         syncCategoriasSelect();
         saveLocalState(true);
