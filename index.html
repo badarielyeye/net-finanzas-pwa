@@ -601,6 +601,39 @@
           </div>
         </div>
 
+        <!-- MEMORIA CUALITATIVA DE NETO -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-soft space-y-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">🧠 Memoria Cualitativa de Neto</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Contexto estable que Neto recuerda sin repetirlo en cada chat.</p>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Rol y Proyectos</label>
+              <input id="cfg-neto-rol" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Criterio Herramientas vs. Caprichos</label>
+              <input id="cfg-neto-criterio" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Pareja y Terceros</label>
+              <input id="cfg-neto-entorno" type="text" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Notas Vivas</label>
+              <div id="cfg-neto-notas-list" class="space-y-1.5 mb-2"></div>
+              <div class="flex gap-2">
+                <input id="new-neto-nota" type="text" placeholder="Ej. Pago maestría los días 15..." class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500" />
+                <button type="button" onclick="agregarNotaNeto()" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold shrink-0">+ Nota</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="guardarMemoriaNeto()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
+            Guardar Memoria de Neto
+          </button>
+        </div>
+
         <!-- PRESUPUESTO MENSUAL (SEMÁFORO) -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft">
           <div class="mb-4">
@@ -983,6 +1016,12 @@
     let customCategorias = [];
     let customSubcategorias = {};
     let editingMovId = null;
+    let netoPerfil = {
+      rol: 'Especialista en campañas digitales y automatización + estudiante de maestría',
+      criterioCompras: 'Distinguir inversión en herramientas de productividad/trabajo vs. caprichos o impulsos',
+      entorno: 'Pareja (Salida Novia) y fondos en tránsito/reembolsos de Mamá y Papá estrictamente separados',
+      notas: []
+    };
 
     function saveLocalState(skipServerSync = false) {
       const configPayload = {
@@ -992,7 +1031,8 @@
         gastosFijosExtra,
         metasAhorro,
         customCategorias,
-        customSubcategorias
+        customSubcategorias,
+        netoPerfil
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -1029,6 +1069,9 @@
         if (Array.isArray(data.customCategorias)) customCategorias = data.customCategorias;
         if (data.customSubcategorias && typeof data.customSubcategorias === 'object') {
           customSubcategorias = data.customSubcategorias;
+        }
+        if (data.netoPerfil && typeof data.netoPerfil === 'object') {
+          netoPerfil = { ...netoPerfil, ...data.netoPerfil, notas: Array.isArray(data.netoPerfil.notas) ? data.netoPerfil.notas : [] };
         }
         syncCategoriasSelect();
       } catch (_) {}
@@ -1094,6 +1137,9 @@
         if (Array.isArray(cfg.metasAhorro)) metasAhorro = cfg.metasAhorro;
         if (Array.isArray(cfg.customCategorias)) customCategorias = cfg.customCategorias;
         if (cfg.customSubcategorias && typeof cfg.customSubcategorias === 'object') customSubcategorias = cfg.customSubcategorias;
+        if (cfg.netoPerfil && typeof cfg.netoPerfil === 'object') {
+          netoPerfil = { ...netoPerfil, ...cfg.netoPerfil, notas: Array.isArray(cfg.netoPerfil.notas) ? cfg.netoPerfil.notas : [] };
+        }
         syncCategoriasSelect();
         saveLocalState(true);
         calcularYRenderizar();
@@ -1496,6 +1542,7 @@
         renderConfigPresupuestos();
         renderGastosFijosExtra();
         renderMetasAhorro();
+        renderNetoMemoriaConfig();
         const ip = document.getElementById('cfg-prestamo-usd');
         const is = document.getElementById('cfg-susc-usd');
         if (ip) ip.value = Number(compromisos.prestamoUSD ?? 32.88);
@@ -1918,6 +1965,52 @@
       metasAhorro.splice(i, 1);
       saveLocalState();
       renderMetasAhorro();
+    }
+
+    function renderNetoMemoriaConfig() {
+      const r = document.getElementById('cfg-neto-rol');
+      const c = document.getElementById('cfg-neto-criterio');
+      const e = document.getElementById('cfg-neto-entorno');
+      if (r) r.value = netoPerfil.rol || '';
+      if (c) c.value = netoPerfil.criterioCompras || '';
+      if (e) e.value = netoPerfil.entorno || '';
+      const list = document.getElementById('cfg-neto-notas-list');
+      if (!list) return;
+      list.innerHTML = (netoPerfil.notas || []).map((n, i) => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <span class="text-slate-700 truncate">${n}</span>
+          <button type="button" onclick="eliminarNotaNeto(${i})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function guardarMemoriaNeto() {
+      netoPerfil.rol = (document.getElementById('cfg-neto-rol').value || '').trim();
+      netoPerfil.criterioCompras = (document.getElementById('cfg-neto-criterio').value || '').trim();
+      netoPerfil.entorno = (document.getElementById('cfg-neto-entorno').value || '').trim();
+      saveLocalState();
+      showToast('Memoria de Neto guardada');
+    }
+
+    function agregarNotaNeto(textoDirecto = '') {
+      const inp = document.getElementById('new-neto-nota');
+      const txt = (textoDirecto || (inp ? inp.value : '')).trim();
+      if (!txt) return;
+      if (!Array.isArray(netoPerfil.notas)) netoPerfil.notas = [];
+      if (!netoPerfil.notas.includes(txt)) {
+        netoPerfil.notas.push(txt);
+        netoPerfil.notas = netoPerfil.notas.slice(-12);
+      }
+      if (!textoDirecto && inp) inp.value = '';
+      saveLocalState();
+      renderNetoMemoriaConfig();
+      showToast('Nota guardada en memoria 📌');
+    }
+
+    function eliminarNotaNeto(i) {
+      netoPerfil.notas.splice(i, 1);
+      saveLocalState();
+      renderNetoMemoriaConfig();
     }
 
     function actualizarCompromisoConfig() {
@@ -2852,10 +2945,24 @@
         card.className = 'mr-auto w-full max-w-[94%] bg-white border border-slate-200 rounded-2xl rounded-bl-sm p-3 shadow-sm space-y-2';
 
         if (d.veredicto) {
+          const head = document.createElement('div');
+          head.className = 'flex items-start justify-between gap-2';
           const v = document.createElement('p');
           v.className = 'text-xs font-extrabold text-slate-900 leading-snug';
           v.textContent = d.veredicto;
-          card.appendChild(v);
+          head.appendChild(v);
+          if (d.clasificacion && d.clasificacion !== 'consulta') {
+            const badge = document.createElement('span');
+            const badgeMap = {
+              productividad: 'bg-sky-50 text-sky-700 border-sky-200',
+              impulso: 'bg-amber-50 text-amber-700 border-amber-200',
+              necesidad: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            };
+            badge.className = `px-2 py-0.5 rounded-full text-[9.5px] font-bold border shrink-0 uppercase ${badgeMap[d.clasificacion] || 'bg-slate-100 text-slate-600 border-slate-200'}`;
+            badge.textContent = d.clasificacion;
+            head.appendChild(badge);
+          }
+          card.appendChild(head);
         }
 
         if (d.reply) {
@@ -2901,6 +3008,19 @@
           card.appendChild(detEl);
         }
 
+        if (d.nueva_memoria) {
+          const memBtn = document.createElement('button');
+          memBtn.type = 'button';
+          memBtn.className = 'w-full text-left px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[10.5px] font-semibold text-emerald-800 transition-colors';
+          memBtn.textContent = `📌 Recordar: "${d.nueva_memoria}" (toca para guardar)`;
+          memBtn.onclick = () => {
+            agregarNotaNeto(d.nueva_memoria);
+            memBtn.textContent = `✅ Guardado en memoria: "${d.nueva_memoria}"`;
+            memBtn.disabled = true;
+          };
+          card.appendChild(memBtn);
+        }
+
         box.appendChild(card);
       }
 
@@ -2936,7 +3056,8 @@
               compromisos,
               presupuestosConfig,
               gastosFijosExtra,
-              metasAhorro
+              metasAhorro,
+              netoPerfil
             }
           })
         });
