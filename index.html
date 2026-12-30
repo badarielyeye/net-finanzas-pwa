@@ -536,9 +536,14 @@
             </div>
           </div>
 
-          <button type="button" onclick="aplicarResetInicial()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.99]">
-            Reiniciar desde 0 y Guardar Saldos
-          </button>
+          <div class="space-y-2.5">
+            <button type="button" onclick="aplicarAjusteSaldos()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.99]">
+              Ajustar Saldos (Sin Borrar Historial)
+            </button>
+            <button type="button" onclick="aplicarResetInicial()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 font-semibold text-xs transition-all active:scale-[0.99]">
+              Reiniciar desde 0 (Borra Movimientos Previos)
+            </button>
+          </div>
         </div>
 
         <!-- COMPROMISOS DEL MES (PRÉSTAMO, SUSCRIPCIONES Y GASTOS FIJOS) -->
@@ -2013,6 +2018,110 @@
       document.getElementById('reset-papa-cs').value = sumRet('Papá', 'BAC C$', false);
       document.getElementById('reset-mama-usd').value = sumRet('Mamá', 'BAC USD', true);
       document.getElementById('reset-papa-usd').value = sumRet('Papá', 'BAC USD', true);
+    }
+
+    function aplicarAjusteSaldos() {
+      const hoy = new Date().toISOString().slice(0, 10);
+      const val = (id) => parseFloat(document.getElementById(id).value) || 0;
+      const sumCta = (id, isUSD) => {
+        const col = isUSD ? 'montoUSD' : 'montoCS';
+        let ing = 0, trans = 0, gas = 0;
+        movimientos.filter(m => m.cuenta === id).forEach(m => {
+          const v = Number(m[col] || 0);
+          if (m.tipo === 'Ingreso') ing += v;
+          else if (m.tipo === 'Tránsito') trans += v;
+          else if (m.tipo === 'Gasto') gas += v;
+        });
+        return Number(((ing + trans) - gas).toFixed(2));
+      };
+      const sumTC = (id, resp = 'Yo') => {
+        let g = 0, i = 0;
+        movimientos.filter(m => m.cuenta === id && m.responsable === resp).forEach(m => {
+          const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
+          if (m.tipo === 'Gasto') g += v;
+          else if (m.tipo === 'Ingreso') i += v;
+        });
+        return Number((g - i).toFixed(2));
+      };
+      const sumRet = (resp, cuenta, isUSD) => {
+        const col = isUSD ? 'montoUSD' : 'montoCS';
+        let t = 0, g = 0;
+        movimientos.filter(m => m.cuenta === cuenta && m.responsable === resp).forEach(m => {
+          const v = Number(m[col] || 0);
+          if (m.tipo === 'Tránsito') t += v;
+          else if (m.tipo === 'Gasto') g += v;
+        });
+        return Number((t - g).toFixed(2));
+      };
+
+      let nextId = movimientos.length ? Math.max(...movimientos.map(m => m.id)) + 1 : 1;
+      const ajustes = [];
+      const pushAdj = (tipo, cuenta, cs, usd, resp = 'Yo', cat = 'Ajuste Saldo', concepto = 'Ajuste de saldo') => {
+        const item = {
+          id: nextId++,
+          fecha: hoy,
+          tipo,
+          categoria: cat,
+          cuenta,
+          montoCS: Number(cs.toFixed(2)),
+          montoUSD: Number(usd.toFixed(2)),
+          responsable: resp,
+          concepto
+        };
+        movimientos.push(item);
+        ajustes.push(item);
+      };
+
+      // 1. Retenidos Mamá/Papá primero (afectan BAC C$ y BAC USD)
+      const dMamaCS = Number((val('reset-mama-cs') - sumRet('Mamá', 'BAC C$', false)).toFixed(2));
+      const dPapaCS = Number((val('reset-papa-cs') - sumRet('Papá', 'BAC C$', false)).toFixed(2));
+      const dMamaUSD = Number((val('reset-mama-usd') - sumRet('Mamá', 'BAC USD', true)).toFixed(2));
+      const dPapaUSD = Number((val('reset-papa-usd') - sumRet('Papá', 'BAC USD', true)).toFixed(2));
+
+      if (Math.abs(dMamaCS) >= 0.01) pushAdj(dMamaCS > 0 ? 'Tránsito' : 'Gasto', 'BAC C$', Math.abs(dMamaCS), 0, 'Mamá', 'Dinero Mamá', 'Ajuste fondo retenido Mamá');
+      if (Math.abs(dPapaCS) >= 0.01) pushAdj(dPapaCS > 0 ? 'Tránsito' : 'Gasto', 'BAC C$', Math.abs(dPapaCS), 0, 'Papá', 'Dinero Papá', 'Ajuste fondo retenido Papá');
+      if (Math.abs(dMamaUSD) >= 0.01) pushAdj(dMamaUSD > 0 ? 'Tránsito' : 'Gasto', 'BAC USD', 0, Math.abs(dMamaUSD), 'Mamá', 'Dinero Mamá', 'Ajuste fondo retenido Mamá USD');
+      if (Math.abs(dPapaUSD) >= 0.01) pushAdj(dPapaUSD > 0 ? 'Tránsito' : 'Gasto', 'BAC USD', 0, Math.abs(dPapaUSD), 'Papá', 'Dinero Papá', 'Ajuste fondo retenido Papá USD');
+
+      // 2. Cuentas banco/efectivo (descontando lo ya ajustado por Tránsito/Gasto de terceros)
+      [
+        { id: 'BAC C$', inp: 'reset-bac-cs', isUSD: false },
+        { id: 'BAC USD', inp: 'reset-bac-usd', isUSD: true },
+        { id: 'Lafise C$', inp: 'reset-lafise-cs', isUSD: false },
+        { id: 'Efectivo', inp: 'reset-efectivo-cs', isUSD: false },
+        { id: 'Efectivo $', inp: 'reset-efectivo-usd', isUSD: true }
+      ].forEach(c => {
+        const diff = Number((val(c.inp) - sumCta(c.id, c.isUSD)).toFixed(2));
+        if (Math.abs(diff) >= 0.01) {
+          pushAdj(diff > 0 ? 'Ingreso' : 'Gasto', c.id, c.isUSD ? 0 : Math.abs(diff), c.isUSD ? Math.abs(diff) : 0, 'Yo', 'Ajuste Saldo', 'Ajuste de saldo');
+        }
+      });
+
+      // 3. Tarjetas (Yo y Papá)
+      [
+        { id: 'Tarjeta BAC', inp: 'reset-tc-bac', resp: 'Yo' },
+        { id: 'Tarjeta Lafise', inp: 'reset-tc-lafise', resp: 'Yo' },
+        { id: 'Tarjeta Credisiman', inp: 'reset-tc-credisiman', resp: 'Yo' },
+        { id: 'Tarjeta BAC', inp: 'reset-tc-bac-papa', resp: 'Papá' },
+        { id: 'Tarjeta Lafise', inp: 'reset-tc-lafise-papa', resp: 'Papá' },
+        { id: 'Tarjeta Credisiman', inp: 'reset-tc-credisiman-papa', resp: 'Papá' }
+      ].forEach(t => {
+        const diff = Number((val(t.inp) - sumTC(t.id, t.resp)).toFixed(2));
+        if (Math.abs(diff) >= 0.01) {
+          pushAdj(diff > 0 ? 'Gasto' : 'Ingreso', t.id, Math.abs(diff), 0, t.resp, 'Ajuste Saldo', `Ajuste tarjeta ${t.resp}`);
+        }
+      });
+
+      if (!ajustes.length) {
+        showToast('Sin cambios que ajustar');
+        return;
+      }
+
+      saveLocalState();
+      ajustes.forEach(a => syncPostToServer('simple', a));
+      calcularYRenderizar();
+      switchTab('dashboard');
+      showToast(`¡${ajustes.length} ajuste(s) guardado(s) sin borrar historial!`);
     }
 
     function aplicarResetInicial() {
