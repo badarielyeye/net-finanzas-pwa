@@ -2688,16 +2688,22 @@
         netoState.wiggle = Math.max(0, netoState.wiggle - dt * 1.9);
         netoState.spinTimer = Math.max(0, (netoState.spinTimer || 0) - dt);
         netoState.danceTimer = Math.max(0, (netoState.danceTimer || 0) - dt);
-        const squash = Math.sin(netoState.impulse * Math.PI) * 0.14;
-        const danceBounce = netoState.danceTimer > 0 ? Math.abs(Math.sin(t * 12)) * 0.18 : 0;
+        netoState.easterTimer = Math.max(0, (netoState.easterTimer || 0) - dt);
+        const eff = netoState.easterTimer > 0 ? netoState.easterType : '';
+        const squash = Math.sin(netoState.impulse * Math.PI) * (eff === 'jelly' ? 0.28 : 0.14);
+        const danceBounce = netoState.danceTimer > 0 ? Math.abs(Math.sin(t * 13)) * 0.20 : 0;
+        const rocketY = eff === 'rocket' ? Math.sin((netoState.easterTimer / 0.9) * Math.PI) * 0.55 : 0;
+        const zenY = eff === 'zen' ? Math.sin(t * 3.5) * 0.14 + 0.16 : 0;
         const spinAngle = netoState.spinTimer > 0 ? (1 - netoState.spinTimer / 0.65) * Math.PI * 2 : 0;
+        const peekAngle = eff === 'peek' ? Math.sin(t * 10) * 0.55 : 0;
+        const headbangX = eff === 'headbang' ? Math.sin(t * 18) * 0.35 : 0;
 
-        netoState.netoGroup.position.y = -0.18 + Math.sin(t * 1.8) * 0.065 + squash * 0.55 + danceBounce;
-        netoState.netoGroup.rotation.y += (netoState.pointer.x * 0.36 + spinAngle - netoState.netoGroup.rotation.y) * Math.min(1, dt * 8);
-        netoState.netoGroup.rotation.x += (netoState.pointer.y * 0.18 - netoState.netoGroup.rotation.x) * Math.min(1, dt * 6);
-        netoState.netoGroup.rotation.z = netoState.danceTimer > 0 ? Math.sin(t * 14) * 0.16 : Math.sin(t * 1.1) * 0.03;
+        netoState.netoGroup.position.y = -0.18 + Math.sin(t * 1.8) * 0.065 + squash * 0.55 + danceBounce + rocketY + zenY;
+        netoState.netoGroup.rotation.y += (netoState.pointer.x * 0.36 + spinAngle + peekAngle - netoState.netoGroup.rotation.y) * Math.min(1, dt * 8);
+        netoState.netoGroup.rotation.x += (netoState.pointer.y * 0.18 + headbangX - netoState.netoGroup.rotation.x) * Math.min(1, dt * 8);
+        netoState.netoGroup.rotation.z = netoState.danceTimer > 0 ? Math.sin(t * 14) * 0.18 : Math.sin(t * 1.1) * 0.03;
         netoState.netoGroup.scale.set(1 + squash, 1 - squash * 0.85, 1 + squash * 0.5);
-        netoState.mustacheGroup.rotation.z = -0.02 + Math.sin(t * 20) * netoState.wiggle * 0.1;
+        netoState.mustacheGroup.rotation.z = -0.02 + Math.sin(t * (eff === 'stache' ? 38 : 20)) * netoState.wiggle * (eff === 'stache' ? 0.22 : 0.1);
 
         if (netoState.winkTimer > 0) {
           netoState.winkTimer = Math.max(0, netoState.winkTimer - dt);
@@ -2709,9 +2715,11 @@
           netoState.eyeGroupR.scale.y = sy;
         }
 
+        netoState.hatGroup.position.y = eff === 'hatTip' ? 1.01 + Math.sin((netoState.easterTimer / 0.8) * Math.PI) * 0.28 : 1.01;
+        netoState.hatGroup.rotation.y = eff === 'hatSpin' ? (1 - netoState.easterTimer / 0.9) * Math.PI * 4 : 0;
         netoState.hatGroup.rotation.z = netoState.mood === 'thinking'
           ? -0.25 + Math.sin(t * 7) * 0.06
-          : (NETO_MOOD_STYLE[netoState.mood] ? NETO_MOOD_STYLE[netoState.mood].tilt : -0.25);
+          : (eff === 'hatTip' ? -0.45 : (NETO_MOOD_STYLE[netoState.mood] ? NETO_MOOD_STYLE[netoState.mood].tilt : -0.25));
 
         netoState.renderer.render(netoState.scene, netoState.camera);
       };
@@ -2745,25 +2753,32 @@
       document.head.appendChild(s);
     }
 
-    const NETO_FUN_QUOTES = [
-      '¡Cuidado con ese tarjetazo! 💳',
-      'Tu liquidez está bajo vigilancia 🕶️',
-      '¿Otro cafecito o lo ahorramos? ☕',
-      '¡Bigote en modo ahorro activado! 🥸',
-      '¡Aprobado por el sombrero de Neto! 🎩',
-      '¡Más flujo de caja, menos estrés! 💸'
+    const NETO_EASTER_EGGS = [
+      { type: 'hatTip',   title: 'Neto · Caballero',   msg: '¡Saludos cordiales! Sombrero arriba por cuidar tu caja 🎩', emojis: ['🎩', '✨', '🪙'] },
+      { type: 'spin',     title: 'Neto · Giro 360°',   msg: '¡Vuelta completa revisando tus cuentas! 🌀', emojis: ['🌀', '🪙', '💚'] },
+      { type: 'dance',    title: 'Neto · ¡A bailar!',  msg: '¡Ritmo de quincena protegida! 💃💸', emojis: ['💸', '🎉', '🪩'] },
+      { type: 'wink',     title: 'Neto · Guiño',       msg: '¿Ese gusto entra en presupuesto? Guiño aprobado 😉', emojis: ['😉', '💚', '✨'] },
+      { type: 'jelly',    title: 'Neto · Gelatina',    msg: '¡Flexibilidad financiera al máximo! 🟢', emojis: ['🟢', '✨', '💫'] },
+      { type: 'headbang', title: 'Neto · Rockero',     msg: '¡Cero intereses este mes, puro rock! 🤘⚡', emojis: ['🤘', '⚡', '🔥'] },
+      { type: 'stache',   title: 'Neto · Bigote Pro',  msg: '¡Radar de hormigas y cafecitos activado! 🥸☕', emojis: ['🥸', '☕', '👀'] },
+      { type: 'peek',     title: 'Neto · Detective',   msg: 'Inspeccionando que nadie toque lo de Mamá... 🕵️‍♂️', emojis: ['🕵️‍♂️', '🔍', '🛡️'] },
+      { type: 'rocket',   title: 'Neto · Despegue',    msg: '¡Liquidez neta rumbo a las estrellas! 🚀💰', emojis: ['🚀', '💰', '⭐'] },
+      { type: 'zen',      title: 'Neto · Modo Zen',    msg: 'Paz mental: cero números rojos en el horizonte 🧘‍♂️', emojis: ['🧘‍♂️', '🌿', '✨'] },
+      { type: 'hatSpin',  title: 'Neto · Sombrero VIP',msg: '¡Bombín turbo modo ahorro activado! 🎩🚁', emojis: ['🎩', '🪙', '💨'] },
+      { type: 'fiesta',   title: 'Neto · Fiesta Total',msg: '¡Combo completo! Todo cuadrado al centavo 🥳💵', emojis: ['🥳', '💵', '🎉', '🪙', '🎩'] }
     ];
+    let netoEasterIdx = 0;
 
     function spawnNetoParticles(emojis = ['💸', '✨', '🪙', '💚']) {
       const stage = document.getElementById('neto-stage');
       if (!stage) return;
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 8; i++) {
         const el = document.createElement('span');
         el.textContent = emojis[i % emojis.length];
         el.style.cssText = `position:absolute;left:${20 + Math.random() * 60}%;top:${35 + Math.random() * 35}%;font-size:${16 + Math.random() * 10}px;pointer-events:none;transition:transform 0.9s ease-out,opacity 0.9s ease-out;z-index:20;`;
         stage.appendChild(el);
         requestAnimationFrame(() => {
-          el.style.transform = `translate(${(Math.random() - 0.5) * 70}px, ${-55 - Math.random() * 45}px) scale(1.25)`;
+          el.style.transform = `translate(${(Math.random() - 0.5) * 75}px, ${-55 - Math.random() * 45}px) scale(1.25)`;
           el.style.opacity = '0';
         });
         setTimeout(() => el.remove(), 950);
@@ -2781,20 +2796,19 @@
         const rect = netoStageEl.getBoundingClientRect();
         netoState.pointer.x = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
         netoState.pointer.y = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));
-        netoState.impulse = 1.0; netoState.wiggle = 1.0; netoState.winkTimer = 0.45;
-        const quote = NETO_FUN_QUOTES[Math.floor(Math.random() * NETO_FUN_QUOTES.length)];
-        spawnNetoParticles(['✨', '💚', '🪙']);
-        setNetoMood('happy', 'Neto · Feliz', quote);
-      });
-    }
 
-    const winkBtn = document.getElementById('neto-wink-btn');
-    if (winkBtn) {
-      winkBtn.addEventListener('click', () => {
-        netoState.impulse = 1.0; netoState.wiggle = 1.0; netoState.winkTimer = 0.72;
-        netoState.spinTimer = 0.65; netoState.danceTimer = 1.4;
-        spawnNetoParticles(['💸', '🎉', '🪙', '🎩', '✨']);
-        setNetoMood('happy', 'Neto · ¡A bailar!', '¡Liquidez protegida y ritmo activado!');
+        const egg = NETO_EASTER_EGGS[netoEasterIdx % NETO_EASTER_EGGS.length];
+        netoEasterIdx++;
+        netoState.easterType = egg.type;
+        netoState.easterTimer = 0.9;
+        netoState.impulse = 1.0;
+        netoState.wiggle = 1.0;
+        if (egg.type === 'wink') netoState.winkTimer = 0.72;
+        if (egg.type === 'spin' || egg.type === 'fiesta') netoState.spinTimer = 0.65;
+        if (egg.type === 'dance' || egg.type === 'fiesta') netoState.danceTimer = 1.3;
+
+        spawnNetoParticles(egg.emojis);
+        setNetoMood('happy', egg.title, egg.msg);
       });
     }
 
