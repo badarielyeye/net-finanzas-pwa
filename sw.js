@@ -1,4 +1,4 @@
-const CACHE_NAME = 'net-pwa-v22';
+const CACHE_NAME = 'net-pwa-v23';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });

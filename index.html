@@ -291,6 +291,16 @@
               <option value="Mamá">Mamá</option>
               <option value="Papá">Papá</option>
             </select>
+            <select id="filter-origen" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500">
+              <option value="Todos">Origen: Todos</option>
+              <option value="Shortcut">⚡ Solo Atajos</option>
+              <option value="Neto">🤖 Solo Neto</option>
+              <option value="App">📱 Solo App</option>
+            </select>
+          </div>
+          <div id="shortcut-audit-bar" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-violet-50 border border-violet-200/80 text-[11px] text-violet-900">
+            <span id="shortcut-audit-text" class="font-semibold">⚡ Movimientos desde Apple Shortcuts</span>
+            <button id="shortcut-audit-btn" type="button" onclick="toggleSoloAtajosFiltro()" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-bold text-[10.5px] shrink-0">Ver Atajos</button>
           </div>
         </div>
 
@@ -651,6 +661,43 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- APPLE SHORTCUTS (REGISTRO DIRECTO A GOOGLE SHEETS) -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Apple Shortcuts (Registro Directo) ⚡</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Registra Gastos, Ingresos, Tránsito/Devolución Papás y Pagos de TC directo en Google Sheets sin abrir NeT.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-violet-50 text-violet-700 border border-violet-200 shrink-0">iPhone</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="copiarUrlShortcut()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all active:scale-[0.99]">
+              📋 Copiar URL /exec
+            </button>
+            <button type="button" onclick="copiarJsonShortcut()" class="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-all active:scale-[0.99]">
+              ⚡ Copiar JSON POST (con tu token)
+            </button>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] text-slate-600 space-y-1">
+            <p><strong class="text-slate-800">Acciones:</strong> <code class="text-violet-700">Gasto</code>, <code class="text-violet-700">Ingreso</code>, <code class="text-violet-700">Tránsito Papás</code>, <code class="text-violet-700">Devolución Papás</code>, <code class="text-violet-700">Pago Tarjeta</code></p>
+            <p><strong class="text-slate-800">Cuentas:</strong> BAC C$, BAC USD, Lafise C$, Efectivo, Efectivo $, Tarjeta BAC, Tarjeta Lafise, Tarjeta Credisiman</p>
+            <p><strong class="text-slate-800">Respuesta iOS:</strong> Devuelve <code class="text-emerald-700">mensajeShortcut</code> con tu liquidez real actualizada para mostrar en notificación y marca <code class="text-violet-700">Origen: Shortcut</code> en Movimientos.</p>
+          </div>
+
+          <details class="rounded-xl border border-slate-200/80 px-3 py-2 text-[11px] text-slate-600">
+            <summary class="cursor-pointer font-bold text-slate-800 select-none">Ver guía rápida en Atajos del iPhone ▾</summary>
+            <ol class="mt-2 pl-4 list-decimal space-y-1">
+              <li>Crea un atajo nuevo y pide <strong>Acción</strong>, <strong>Monto</strong>, <strong>Cuenta</strong>, <strong>Categoría</strong>, <strong>Responsable</strong> y <strong>Concepto</strong> con acciones <em>Elegir de la lista</em> / <em>Solicitar entrada</em>.</li>
+              <li>Agrega <strong>Obtener contenido de URL</strong> con tu URL <code>/exec</code>, método <strong>POST</strong>, cuerpo <strong>JSON</strong> y las claves copiadas arriba.</li>
+              <li>Agrega <strong>Obtener valor de diccionario</strong> para la clave <code>mensajeShortcut</code> y luego <strong>Mostrar notificación</strong>.</li>
+            </ol>
+          </details>
+        </div>
+
         <div class="pt-2 pb-24 md:pb-4 text-center">
           <button type="button" onclick="buscarActualizacionPWA()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-700 bg-slate-100/80 hover:bg-slate-200/70 transition-colors">
             Buscar actualización
@@ -1485,12 +1532,24 @@
       const fMes = (document.getElementById('filter-mes') && document.getElementById('filter-mes').value) || getCurrentMonthKey();
       const fTipo = document.getElementById('filter-tipo').value;
       const fResp = document.getElementById('filter-resp').value;
+      const fOrigen = (document.getElementById('filter-origen') && document.getElementById('filter-origen').value) || 'Todos';
+
+      const shortcutCount = movimientos.filter(m => (m.origen || 'App') === 'Shortcut').length;
+      const auditBar = document.getElementById('shortcut-audit-bar');
+      const auditText = document.getElementById('shortcut-audit-text');
+      const auditBtn = document.getElementById('shortcut-audit-btn');
+      if (auditBar) {
+        auditBar.classList.toggle('hidden', shortcutCount === 0);
+        if (auditText) auditText.textContent = `⚡ ${shortcutCount} movimiento${shortcutCount === 1 ? '' : 's'} desde Apple Shortcuts`;
+        if (auditBtn) auditBtn.textContent = fOrigen === 'Shortcut' ? 'Ver Todos' : 'Ver Atajos';
+      }
 
       const filtrados = movimientos
         .filter(m => fMes === 'Todos' || String(m.fecha || '').slice(0, 7) === fMes)
         .filter(m => fTipo === 'Todos' || m.tipo === fTipo)
         .filter(m => fResp === 'Todos' || m.responsable === fResp)
-        .filter(m => !q || `${m.concepto} ${m.categoria} ${m.cuenta}`.toLowerCase().includes(q))
+        .filter(m => fOrigen === 'Todos' || (m.origen || 'App') === fOrigen)
+        .filter(m => !q || `${m.concepto} ${m.categoria} ${m.cuenta} ${m.origen || ''}`.toLowerCase().includes(q))
         .slice()
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
 
@@ -1526,6 +1585,11 @@
         const montoStr = esUSD ? fmtUSD(m.montoUSD) : fmtCS(m.montoCS);
         const montoColor = m.tipo === 'Ingreso' ? 'text-emerald-600' : (m.tipo === 'Tránsito' ? 'text-amber-600' : 'text-rose-600');
         const signo = m.tipo === 'Ingreso' ? '+' : (m.tipo === 'Gasto' ? '−' : '⇄');
+        const origenTag = m.origen === 'Shortcut'
+          ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200/70">⚡ Atajo</span>'
+          : (m.origen === 'Neto'
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">🤖 Neto</span>'
+            : '');
 
         list.innerHTML += `
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-soft flex items-center justify-between gap-3">
@@ -1539,6 +1603,7 @@
                   <span class="text-[10px] font-medium text-slate-400">${m.fecha} · ${m.cuenta}</span>
                   <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${tipoStyle[m.tipo]}">${m.tipo}</span>
                   <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${respStyle[m.responsable]}">${m.responsable}</span>
+                  ${origenTag}
                 </div>
               </div>
             </div>
@@ -1801,7 +1866,44 @@
       setTimeout(() => t.classList.add('opacity-0', '-translate-y-2'), 2400);
     }
 
-    function registrarMovimientoDesdeDatos({ accion, fecha, resp, cuenta, tarjetaDest, cat, subcat, moneda, monto, concepto }) {
+    function toggleSoloAtajosFiltro() {
+      const sel = document.getElementById('filter-origen');
+      if (!sel) return;
+      sel.value = sel.value === 'Shortcut' ? 'Todos' : 'Shortcut';
+      renderMovimientos();
+    }
+
+    async function copiarTextoPortapapeles(txt, okMsg) {
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast(okMsg);
+      } catch {
+        prompt('Copia este texto:', txt);
+      }
+    }
+
+    function copiarUrlShortcut() {
+      copiarTextoPortapapeles(API_URL, 'URL /exec copiada');
+    }
+
+    function copiarJsonShortcut() {
+      const tok = API_TOKEN || 'TU_API_TOKEN';
+      const tpl = JSON.stringify({
+        token: tok,
+        action: 'shortcut',
+        accion: 'Gasto',
+        cuenta: 'Efectivo',
+        tarjetaDest: 'Tarjeta Lafise',
+        categoria: 'Otros',
+        moneda: 'CS',
+        monto: 35,
+        responsable: 'Yo',
+        concepto: 'Dulce'
+      }, null, 2);
+      copiarTextoPortapapeles(tpl, API_TOKEN ? 'JSON Shortcut copiado con tu token' : 'JSON copiado (reemplaza TU_API_TOKEN)');
+    }
+
+    function registrarMovimientoDesdeDatos({ accion, fecha, resp, cuenta, tarjetaDest, cat, subcat, moneda, monto, concepto, origen }) {
       const mVal = Number(monto || 0);
       if (!(mVal > 0)) return { ok: false, error: 'Monto inválido' };
 
@@ -1811,6 +1913,7 @@
       const respSafe = resp || 'Yo';
       const catSafe = cat || 'Otros';
       const concSafe = String(concepto || '').trim();
+      const origenSafe = String(origen || 'App').trim() || 'App';
 
       if (accion === 'Tránsito Papás') {
         const tercero = respSafe === 'Yo' ? 'Mamá' : respSafe;
@@ -1823,7 +1926,8 @@
           montoCS,
           montoUSD,
           responsable: tercero,
-          concepto: concSafe || `Depósito ${tercero}`
+          concepto: concSafe || `Depósito ${tercero}`,
+          origen: origenSafe
         });
       } else if (accion === 'Devolución Papás') {
         const tercero = respSafe === 'Yo' ? 'Mamá' : respSafe;
@@ -1836,7 +1940,8 @@
           montoCS,
           montoUSD,
           responsable: tercero,
-          concepto: concSafe || `Devolución a ${tercero}`
+          concepto: concSafe || `Devolución a ${tercero}`,
+          origen: origenSafe
         });
       } else if (accion === 'Pago Tarjeta') {
         movimientos.push({
@@ -1848,7 +1953,8 @@
           montoCS,
           montoUSD,
           responsable: 'Yo',
-          concepto: `${concSafe || 'Pago ' + tarjetaDest} (Salida)`
+          concepto: `${concSafe || 'Pago ' + tarjetaDest} (Salida)`,
+          origen: origenSafe
         });
         movimientos.push({
           id: nextId,
@@ -1859,7 +1965,8 @@
           montoCS,
           montoUSD,
           responsable: respSafe,
-          concepto: `${concSafe || 'Pago ' + tarjetaDest} (Abono)`
+          concepto: `${concSafe || 'Pago ' + tarjetaDest} (Abono)`,
+          origen: origenSafe
         });
       } else {
         movimientos.push({
@@ -1872,7 +1979,8 @@
           montoCS,
           montoUSD,
           responsable: respSafe,
-          concepto: concSafe || catSafe
+          concepto: concSafe || catSafe,
+          origen: origenSafe
         });
       }
 
@@ -1890,7 +1998,8 @@
         montoCS,
         montoUSD,
         responsable: respSafe,
-        concepto: concSafe || catSafe
+        concepto: concSafe || catSafe,
+        origen: origenSafe
       });
       calcularYRenderizar();
       return { ok: true, syncPromise };
@@ -1966,6 +2075,8 @@
     document.getElementById('pie-mes').addEventListener('change', (e) => { e.target.dataset.userSet = '1'; renderPieGastos(); });
     document.getElementById('filter-tipo').addEventListener('change', renderMovimientos);
     document.getElementById('filter-resp').addEventListener('change', renderMovimientos);
+    const filterOrigenEl = document.getElementById('filter-origen');
+    if (filterOrigenEl) filterOrigenEl.addEventListener('change', renderMovimientos);
 
     // Cerrar modal haciendo clic fuera
     document.getElementById('modal-overlay').addEventListener('click', (e) => {
@@ -3300,7 +3411,8 @@
           subcat: '',
           moneda: monedaSel.value,
           monto: montoNum,
-          concepto: concInp.value.trim() || (accionSel.value === 'Pago Tarjeta' ? `Pago ${destSel.value}` : catSel.value)
+          concepto: concInp.value.trim() || (accionSel.value === 'Pago Tarjeta' ? `Pago ${destSel.value}` : catSel.value),
+          origen: 'Neto'
         };
 
         const allControls = [accionSel, fechaInp, monedaSel, montoInp, cuentaSel, catSel, destSel, respSel, concInp, discardBtn, confirmBtn];
