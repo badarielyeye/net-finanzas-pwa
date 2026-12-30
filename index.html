@@ -926,6 +926,10 @@
         <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 hover:brightness-105 active:scale-[0.99] transition-all">
           Guardar Movimiento
         </button>
+        <button id="btn-delete-mov" type="button" onclick="eliminarMovimientoActualModal()"
+                class="hidden w-full py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold text-xs transition-all">
+          🗑️ Eliminar este movimiento
+        </button>
       </form>
     </div>
   </div>
@@ -1538,15 +1542,21 @@
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div class="text-right">
                 <p class="text-sm font-extrabold ${montoColor}">${signo} ${montoStr}</p>
                 <p class="text-[10px] text-slate-400">${m.categoria}${m.subcategoria ? ' · ' + m.subcategoria : ''}</p>
               </div>
-              <button type="button" onclick="editarMovimiento(${m.id})" title="Editar movimiento"
-                      class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
-                ✏️
-              </button>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="editarMovimiento(${m.id})" title="Editar movimiento"
+                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
+                  ✏️
+                </button>
+                <button type="button" onclick="eliminarMovimiento(${m.id})" title="Eliminar movimiento"
+                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition-colors">
+                  🗑️
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -1701,7 +1711,9 @@
 
     function openModal() {
       editingMovId = null;
-      document.getElementById('f-fecha').value = new Date().toISOString().split('T')[0];
+      const delBtn = document.getElementById('btn-delete-mov');
+      if (delBtn) delBtn.classList.add('hidden');
+      document.getElementById('f-fecha').value = getLocalTodayISO();
       setActionPill('Gasto');
       syncCategoriasSelect();
       renderSubcatOptions();
@@ -1712,6 +1724,8 @@
       const m = movimientos.find(x => x.id === id);
       if (!m) return;
       editingMovId = id;
+      const delBtn = document.getElementById('btn-delete-mov');
+      if (delBtn) delBtn.classList.remove('hidden');
       document.getElementById('f-fecha').value = m.fecha;
       setActionPill(m.tipo);
       document.getElementById('f-resp').value = m.responsable || 'Yo';
@@ -1745,8 +1759,39 @@
 
     function closeModal() {
       editingMovId = null;
+      const delBtn = document.getElementById('btn-delete-mov');
+      if (delBtn) delBtn.classList.add('hidden');
       document.getElementById('modal-overlay').classList.add('hidden');
       document.getElementById('form-mov').reset();
+    }
+
+    async function eliminarMovimiento(id) {
+      const idx = movimientos.findIndex(x => x.id === id);
+      if (idx === -1) return false;
+      const m = movimientos[idx];
+      const esUSD = Number(m.montoUSD) > 0;
+      const montoStr = esUSD ? fmtUSD(m.montoUSD) : fmtCS(m.montoCS);
+      const ok = confirm(`¿Eliminar "${m.concepto || m.categoria}" (${m.tipo} ${montoStr} en ${m.cuenta})?\n\nEsto actualizará tus saldos y Google Sheets.`);
+      if (!ok) return false;
+
+      movimientos.splice(idx, 1);
+      saveLocalState();
+      calcularYRenderizar();
+      showToast('Eliminando y sincronizando...');
+      const syncRes = await syncPostToServer('reset_inicial', { items: movimientos });
+      if (syncRes && syncRes.ok) {
+        showToast('Movimiento eliminado en NeT y Sheets');
+      } else {
+        showToast('Eliminado local (revisa conexión a Sheets)');
+      }
+      return true;
+    }
+
+    async function eliminarMovimientoActualModal() {
+      if (editingMovId === null) return;
+      const idToDelete = editingMovId;
+      const deleted = await eliminarMovimiento(idToDelete);
+      if (deleted) closeModal();
     }
 
     function showToast(msg) {
