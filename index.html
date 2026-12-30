@@ -688,10 +688,17 @@
           <div id="neto-history" class="hidden flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2 pr-1 text-xs"></div>
 
           <div class="grid grid-cols-4 gap-1.5 shrink-0">
-            <button type="button" data-neto-q="Dame una radiografía rápida de mi liquidez real hoy" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Radiografía</button>
-            <button type="button" data-neto-q="¿Con cuánta liquidez voy a cerrar este mes?" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Cierre Mes</button>
-            <button type="button" data-neto-q="¿Qué tarjeta me conviene usar hoy y cómo divido el pago?" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Tarjetas</button>
-            <button type="button" id="neto-wink-btn" class="bg-slate-100 hover:bg-amber-50 border border-slate-200 rounded-xl py-2 px-1 text-[11px] font-semibold text-slate-700 active:scale-95 transition">Bailar 🎉</button>
+            <button type="button" data-neto-q="¿Cuánto tengo realmente disponible hoy y qué margen libre tengo para gastar?" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[10.5px] font-semibold text-slate-700 active:scale-95 transition truncate">¿Me alcanza?</button>
+            <button type="button" data-neto-q="¿Qué tarjeta corta o vence más pronto y cuánto me corresponde pagar?" class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[10.5px] font-semibold text-slate-700 active:scale-95 transition truncate">¿Qué corta?</button>
+            <button type="button" id="neto-sim-toggle" onclick="toggleNetoSimulador()" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl py-2 px-1 text-[10.5px] font-bold text-emerald-700 active:scale-95 transition truncate">Simular ▾</button>
+            <button type="button" data-neto-q="Dame un resumen corto de cómo estoy hoy y al cierre del mes." class="bg-slate-100 hover:bg-emerald-50 border border-slate-200 rounded-xl py-2 px-1 text-[10.5px] font-semibold text-slate-700 active:scale-95 transition truncate">Radiografía</button>
+          </div>
+
+          <!-- MINI SIMULADOR 1-TOQUE -->
+          <div id="neto-sim-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-2 flex items-center gap-1.5 shrink-0">
+            <input id="neto-sim-monto" type="number" step="0.01" placeholder="C$" class="w-20 px-2 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none" />
+            <input id="neto-sim-desc" type="text" placeholder="Ej. Cena novia, herramienta..." class="flex-1 min-w-0 px-2 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs text-slate-800 focus:outline-none" />
+            <button type="button" onclick="ejecutarSimulacionNeto()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">Probar</button>
           </div>
 
           <form id="neto-form" class="flex gap-2 shrink-0 pb-[env(safe-area-inset-bottom)]">
@@ -2791,17 +2798,98 @@
       });
     }
 
-    function appendNetoHistory(role, text) {
+    function toggleNetoSimulador() {
+      const box = document.getElementById('neto-sim-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        const inp = document.getElementById('neto-sim-monto');
+        if (inp) inp.focus();
+      }
+    }
+
+    function ejecutarSimulacionNeto() {
+      const m = parseFloat(document.getElementById('neto-sim-monto').value) || 0;
+      const desc = (document.getElementById('neto-sim-desc').value || '').trim();
+      if (m <= 0) return;
+      const msg = `Quiero gastar C$ ${m.toFixed(2)}${desc ? ' en ' + desc : ''} hoy: ¿me alcanza sin desajustarme y conviene efectivo o tarjeta?`;
+      document.getElementById('neto-sim-monto').value = '';
+      document.getElementById('neto-sim-desc').value = '';
+      document.getElementById('neto-sim-box').classList.add('hidden');
+      askNeto(msg);
+    }
+
+    function appendNetoHistory(role, payloadOrText) {
       const box = document.getElementById('neto-history');
       if (!box) return;
       box.classList.remove('hidden');
-      const div = document.createElement('div');
-      div.className = role === 'user'
-        ? 'ml-auto max-w-[85%] bg-emerald-600 text-white rounded-2xl rounded-br-sm px-3 py-2 shadow-sm'
-        : 'mr-auto max-w-[88%] bg-slate-100 text-slate-800 rounded-2xl rounded-bl-sm px-3 py-2 border border-slate-200/70 whitespace-pre-line';
-      div.textContent = text;
-      box.appendChild(div);
-      while (box.children.length > 6) box.removeChild(box.firstChild);
+
+      if (role === 'user' || typeof payloadOrText === 'string') {
+        const div = document.createElement('div');
+        div.className = role === 'user'
+          ? 'ml-auto max-w-[85%] bg-emerald-600 text-white rounded-2xl rounded-br-sm px-3 py-2 shadow-sm'
+          : 'mr-auto max-w-[90%] bg-slate-100 text-slate-800 rounded-2xl rounded-bl-sm px-3 py-2 border border-slate-200/70 whitespace-pre-line';
+        div.textContent = String(payloadOrText || '');
+        box.appendChild(div);
+      } else {
+        const d = payloadOrText;
+        const card = document.createElement('div');
+        card.className = 'mr-auto w-full max-w-[94%] bg-white border border-slate-200 rounded-2xl rounded-bl-sm p-3 shadow-sm space-y-2';
+
+        if (d.veredicto) {
+          const v = document.createElement('p');
+          v.className = 'text-xs font-extrabold text-slate-900 leading-snug';
+          v.textContent = d.veredicto;
+          card.appendChild(v);
+        }
+
+        if (d.reply) {
+          const r = document.createElement('p');
+          r.className = 'text-xs text-slate-600 leading-relaxed whitespace-pre-line';
+          r.textContent = d.reply;
+          card.appendChild(r);
+        }
+
+        if (Array.isArray(d.opciones) && d.opciones.length) {
+          const grid = document.createElement('div');
+          grid.className = d.opciones.length > 1 ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1.5';
+          d.opciones.forEach(op => {
+            const pill = document.createElement('div');
+            pill.className = 'bg-slate-50 border border-slate-200/90 rounded-xl p-2';
+            const t = document.createElement('p');
+            t.className = 'text-[11px] font-bold text-slate-800 leading-tight';
+            t.textContent = op.titulo;
+            const det = document.createElement('p');
+            det.className = 'text-[10.5px] text-slate-600 mt-0.5 leading-snug';
+            det.textContent = op.detalle;
+            pill.append(t, det);
+            grid.appendChild(pill);
+          });
+          card.appendChild(grid);
+        }
+
+        if (Array.isArray(d.supuestos) && d.supuestos.length) {
+          const detEl = document.createElement('details');
+          detEl.className = 'group';
+          const sum = document.createElement('summary');
+          sum.className = 'cursor-pointer list-none inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200/70 text-[10px] font-semibold text-slate-600 select-none';
+          const obsDate = d.observabilidad && d.observabilidad.fecha_dispositivo ? ` · ${d.observabilidad.fecha_dispositivo}` : '';
+          sum.textContent = `Supuestos (${d.supuestos.length}${obsDate}) ▾`;
+          const ul = document.createElement('ul');
+          ul.className = 'mt-1.5 pl-3 space-y-0.5 text-[10.5px] text-slate-500 list-disc';
+          d.supuestos.forEach(s => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            ul.appendChild(li);
+          });
+          detEl.append(sum, ul);
+          card.appendChild(detEl);
+        }
+
+        box.appendChild(card);
+      }
+
+      while (box.children.length > 8) box.removeChild(box.firstChild);
       box.scrollTop = box.scrollHeight;
     }
 
@@ -2839,10 +2927,11 @@
         });
         const data = await res.json();
         if (data && data.ok) {
-          netoState.history.push({ role: 'model', text: data.reply });
+          const histText = [data.veredicto, data.reply].filter(Boolean).join(' — ');
+          netoState.history.push({ role: 'model', text: histText });
           netoState.history = netoState.history.slice(-8);
           setNetoMood(data.mood || 'calm', 'Asesor Neto', 'Listo para ayudarte con tu liquidez.');
-          appendNetoHistory('model', data.reply);
+          appendNetoHistory('model', data);
         } else {
           setNetoMood('alert', 'Neto · Alerta', (data && data.error) ? data.error : 'Error al consultar a Neto');
         }
