@@ -336,6 +336,7 @@
                 <span>Mi Deuda Real</span>
                 <span id="tc-bac-yo">C$ 0.00</span>
               </div>
+              <p id="tc-bac-ciclo" class="text-[11px] text-rose-100/90 pt-1"></p>
             </div>
             <p class="text-[11px] text-rose-200/90 mt-3.5 bg-black/15 rounded-xl px-3 py-2">
               💡 <strong>Apalancamiento:</strong> Compras hechas después del día 3 se pagan hasta el <strong>24 del mes siguiente</strong> (~40+ días).
@@ -365,6 +366,7 @@
                 <span>Mi Deuda Real</span>
                 <span id="tc-lafise-yo">C$ 0.00</span>
               </div>
+              <p id="tc-lafise-ciclo" class="text-[11px] text-emerald-100/90 pt-1"></p>
             </div>
             <p class="text-[11px] text-emerald-100/90 mt-3.5 bg-black/15 rounded-xl px-3 py-2">
               💡 <strong>Apalancamiento:</strong> Compras hechas después del día 26 se pagan hasta el <strong>16 del mes subsiguiente</strong>.
@@ -395,10 +397,64 @@
                 <span id="tc-credisiman-yo">C$ 0.00</span>
               </div>
             </div>
+            <p id="tc-credisiman-ciclo" class="text-[11px] text-rose-100/90 mt-2"></p>
             <p class="text-[11px] text-rose-100/90 mt-3.5 bg-black/15 rounded-xl px-3 py-2">
               💡 <strong>Ciclo (28 días):</strong> Corta el <strong>21 de cada mes</strong> (ej. 21 dic) y se paga el <strong>18 del mes siguiente</strong> (ej. 18 ene).
             </p>
           </div>
+        </div>
+
+        <!-- CARGAR CONSUMO DE PAPÁ POR ESTADO DE CUENTA -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-soft p-5 space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Cargar Estado de Cuenta de Papá</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Elige la tarjeta y el corte al que corresponde el gasto de Papá. Suma a su deuda sin afectar tu dinero propio ni tu presupuesto.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0">Papá TC</span>
+          </div>
+
+          <form id="form-papa-ec" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta</label>
+                <select id="ec-papa-tarjeta" onchange="renderEstadoCuentaOpcionesPapa()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500">
+                  <option value="Tarjeta BAC">Tarjeta BAC</option>
+                  <option value="Tarjeta Lafise">Tarjeta Lafise</option>
+                  <option value="Tarjeta Credisiman">Tarjeta Credisiman</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Estado de Cuenta (Corte)</label>
+                <select id="ec-papa-corte" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500"></select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Moneda</label>
+                <select id="ec-papa-moneda" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500">
+                  <option value="CS">C$</option>
+                  <option value="USD">USD $</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Monto de Papá</label>
+                <input id="ec-papa-monto" type="number" step="0.01" min="0.01" required placeholder="0.00"
+                       class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-slate-900 focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Detalle / Concepto (opcional)</label>
+              <input id="ec-papa-concepto" type="text" placeholder="Ej. Estado de cuenta BAC 3 de enero (Papá)"
+                     class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-500" />
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-all">
+              + Cargar al Estado de Cuenta de Papá
+            </button>
+          </form>
         </div>
 
         <!-- RECORDATORIO DE COMPROMISOS FIJOS -->
@@ -1099,6 +1155,25 @@
       }
     }
 
+    function sanearMovimientosLegacy(lista) {
+      if (!Array.isArray(lista)) return [];
+      return lista.map(m => {
+        const copy = { ...m };
+        if (copy.tipo === 'Devolución Papás') {
+          const t = copy.responsable === 'Papá' ? 'Papá' : 'Mamá';
+          copy.tipo = 'Gasto';
+          copy.categoria = `Dinero ${t}`;
+          copy.responsable = t;
+        } else if (copy.tipo === 'Tránsito Papás') {
+          const t = copy.responsable === 'Papá' ? 'Papá' : 'Mamá';
+          copy.tipo = 'Tránsito';
+          copy.categoria = `Dinero ${t}`;
+          copy.responsable = t;
+        }
+        return copy;
+      });
+    }
+
     function loadLocalState() {
       const tokInp = document.getElementById('cfg-api-token');
       if (tokInp && API_TOKEN) tokInp.value = API_TOKEN;
@@ -1113,7 +1188,7 @@
         }
         if (data.compromisos) Object.assign(compromisos, data.compromisos);
         if (Array.isArray(data.movimientos) && data.movimientos.length) {
-          movimientos = data.movimientos;
+          movimientos = sanearMovimientosLegacy(data.movimientos);
         }
         if (Array.isArray(data.presupuestosConfig) && data.presupuestosConfig.length) {
           presupuestosConfig = data.presupuestosConfig;
@@ -1375,7 +1450,7 @@
       setToggleUI('toggle-prestamo', compromisos.prestamo);
       setToggleUI('toggle-susc', compromisos.susc);
 
-      // Tarjetas UI
+      // Tarjetas UI + desglose por ciclo
       document.getElementById('tc-bac-total').textContent = fmtCS(tcBAC.total);
       document.getElementById('tc-bac-papa').textContent = fmtCS(tcBAC.papa);
       document.getElementById('tc-bac-yo').textContent = fmtCS(tcBAC.yo);
@@ -1386,6 +1461,7 @@
       document.getElementById('tc-credisiman-total').textContent = fmtCS(tcCredisiman.total);
       document.getElementById('tc-credisiman-papa').textContent = fmtCS(tcCredisiman.papa);
       document.getElementById('tc-credisiman-yo').textContent = fmtCS(tcCredisiman.yo);
+      renderTarjetasCiclosResumen();
 
       // 4. Semáforo de Presupuesto Mensual
       renderPresupuestos();
@@ -1438,7 +1514,7 @@
       const porCat = {};
       let total = 0;
       movimientos
-        .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo' && m.categoria !== 'Ajuste Saldo')
+        .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo' && m.categoria !== 'Ajuste Saldo' && m.categoria !== 'Pago Tarjeta')
         .filter(m => fMes === 'Todos' || String(m.fecha || '').slice(0, 7) === fMes)
         .forEach(m => {
           const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
@@ -1529,6 +1605,22 @@
       });
     }
 
+    function findPairedPagoAbonoGlobal(salidaMov) {
+      if (!salidaMov || salidaMov.categoria !== 'Pago Tarjeta' || salidaMov.tipo !== 'Gasto') return null;
+      const cSal = String(salidaMov.concepto || '');
+      if (!/\(Salida\)$/i.test(cSal)) return null;
+      const baseConc = cSal.replace(/\s*\(Salida\)$/i, '').trim();
+      return movimientos.find(x =>
+        x.id !== salidaMov.id &&
+        x.tipo === 'Ingreso' &&
+        x.categoria === 'Pago Tarjeta' &&
+        x.fecha === salidaMov.fecha &&
+        Number(x.montoCS || 0) === Number(salidaMov.montoCS || 0) &&
+        Number(x.montoUSD || 0) === Number(salidaMov.montoUSD || 0) &&
+        String(x.concepto || '').replace(/\s*\(Abono\)$/i, '').trim() === baseConc
+      ) || null;
+    }
+
     function renderMovimientos() {
       const q = document.getElementById('mov-search').value.trim().toLowerCase();
       const fMes = (document.getElementById('filter-mes') && document.getElementById('filter-mes').value) || getCurrentMonthKey();
@@ -1546,12 +1638,23 @@
         if (auditBtn) auditBtn.textContent = fOrigen === 'Shortcut' ? 'Ver Todos' : 'Ver Atajos';
       }
 
+      const hiddenAbonoIds = new Set();
+      const pairedDestinoMap = {};
+      movimientos.forEach(m => {
+        const abono = findPairedPagoAbonoGlobal(m);
+        if (abono) {
+          hiddenAbonoIds.add(abono.id);
+          pairedDestinoMap[m.id] = { tarjeta: abono.cuenta, resp: abono.responsable || 'Yo' };
+        }
+      });
+
       const filtrados = movimientos
+        .filter(m => !hiddenAbonoIds.has(m.id))
         .filter(m => fMes === 'Todos' || String(m.fecha || '').slice(0, 7) === fMes)
         .filter(m => fTipo === 'Todos' || m.tipo === fTipo)
         .filter(m => fResp === 'Todos' || m.responsable === fResp)
         .filter(m => fOrigen === 'Todos' || (m.origen || 'App') === fOrigen)
-        .filter(m => !q || `${m.concepto} ${m.categoria} ${m.cuenta} ${m.origen || ''}`.toLowerCase().includes(q))
+        .filter(m => !q || `${m.concepto} ${m.categoria} ${m.cuenta} ${m.origen || ''} ${pairedDestinoMap[m.id]?.tarjeta || ''}`.toLowerCase().includes(q))
         .slice()
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
 
@@ -1593,6 +1696,17 @@
             ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">🤖 Neto</span>'
             : '');
 
+        const pairInfo = pairedDestinoMap[m.id];
+        const conceptoDisplay = pairInfo
+          ? `${String(m.concepto || 'Pago Tarjeta').replace(/\s*\(Salida\)$/i, '')}`
+          : (m.concepto || m.categoria);
+        const cuentaLine = pairInfo
+          ? `${m.fecha} · ${m.cuenta} → ${pairInfo.tarjeta}`
+          : `${m.fecha} · ${m.cuenta}`;
+        const tipoLabel = pairInfo ? 'Pago TC' : m.tipo;
+        const tipoBadgeCls = pairInfo ? 'bg-slate-900 text-white' : (tipoStyle[m.tipo] || 'bg-slate-100 text-slate-700');
+        const respShow = pairInfo ? pairInfo.resp : m.responsable;
+
         list.innerHTML += `
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-soft flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -1600,11 +1714,11 @@
                 ${iconMap[m.categoria] || '💰'}
               </div>
               <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-800 truncate">${m.concepto || m.categoria}</p>
+                <p class="text-sm font-bold text-slate-800 truncate">${conceptoDisplay}</p>
                 <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                  <span class="text-[10px] font-medium text-slate-400">${m.fecha} · ${m.cuenta}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${tipoStyle[m.tipo]}">${m.tipo}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${respStyle[m.responsable]}">${m.responsable}</span>
+                  <span class="text-[10px] font-medium text-slate-400">${cuentaLine}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${tipoBadgeCls}">${tipoLabel}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${respStyle[respShow] || 'bg-slate-100 text-slate-600'}">${respShow}</span>
                   ${origenTag}
                 </div>
               </div>
@@ -1640,6 +1754,10 @@
         const el = document.getElementById(`tab-${t}`);
         if (el) el.classList.toggle('hidden', t !== tabName);
       });
+      if (tabName === 'tarjetas') {
+        renderEstadoCuentaOpcionesPapa();
+        renderTarjetasCiclosResumen();
+      }
       if (tabName === 'config') {
         cargarValoresActualesEnReset();
         renderConfigPresupuestos();
@@ -1712,7 +1830,7 @@
 
       if (action === 'Tránsito Papás' || action === 'Devolución Papás') {
         opciones = ['Mamá', 'Papá'];
-      } else if ((action === 'Gasto' && esTarjeta) || action === 'Pago Tarjeta') {
+      } else if (((action === 'Gasto' || action === 'Ingreso') && esTarjeta) || action === 'Pago Tarjeta') {
         opciones = ['Yo', 'Mamá', 'Papá'];
       }
 
@@ -1810,8 +1928,10 @@
       showToast(`Subcategoría "${sub}" agregada`);
     }
 
+    let editingPairedAbonoId = null;
     function openModal() {
       editingMovId = null;
+      editingPairedAbonoId = null;
       const delBtn = document.getElementById('btn-delete-mov');
       if (delBtn) delBtn.classList.add('hidden');
       document.getElementById('f-fecha').value = getLocalTodayISO();
@@ -1825,12 +1945,15 @@
       const m = movimientos.find(x => x.id === id);
       if (!m) return;
       editingMovId = id;
+      const abonoPair = findPairedPagoAbonoGlobal(m);
+      editingPairedAbonoId = abonoPair ? abonoPair.id : null;
       const delBtn = document.getElementById('btn-delete-mov');
       if (delBtn) delBtn.classList.remove('hidden');
       document.getElementById('f-fecha').value = m.fecha;
 
       let mappedAction = m.tipo;
-      if (m.tipo === 'Tránsito') mappedAction = 'Tránsito Papás';
+      if (abonoPair) mappedAction = 'Pago Tarjeta';
+      else if (m.tipo === 'Tránsito') mappedAction = 'Tránsito Papás';
       else if (m.tipo === 'Gasto' && (m.responsable === 'Mamá' || m.responsable === 'Papá') && cuentasBancoIds.includes(m.cuenta)) {
         mappedAction = 'Devolución Papás';
       }
@@ -1840,8 +1963,11 @@
       if (Array.from(cuentaSel.options).some(o => o.value === m.cuenta)) {
         cuentaSel.value = m.cuenta;
       }
+      if (abonoPair) {
+        document.getElementById('f-tarjeta-dest').value = abonoPair.cuenta;
+      }
       actualizarOpcionesResponsable(mappedAction);
-      document.getElementById('f-resp').value = m.responsable || 'Yo';
+      document.getElementById('f-resp').value = abonoPair ? (abonoPair.responsable || 'Yo') : (m.responsable || 'Yo');
       syncCategoriasSelect();
       const catSel = document.getElementById('f-cat');
       if (m.categoria && !Array.from(catSel.options).some(o => o.value === m.categoria)) {
@@ -1865,12 +1991,15 @@
       const esUSD = Number(m.montoUSD) > 0;
       document.getElementById('f-moneda').value = esUSD ? 'USD' : 'CS';
       document.getElementById('f-monto').value = esUSD ? m.montoUSD : m.montoCS;
-      document.getElementById('f-concepto').value = m.concepto || '';
+      document.getElementById('f-concepto').value = abonoPair
+        ? String(m.concepto || '').replace(/\s*\(Salida\)$/i, '')
+        : (m.concepto || '');
       document.getElementById('modal-overlay').classList.remove('hidden');
     }
 
     function closeModal() {
       editingMovId = null;
+      editingPairedAbonoId = null;
       const delBtn = document.getElementById('btn-delete-mov');
       if (delBtn) delBtn.classList.add('hidden');
       document.getElementById('modal-overlay').classList.add('hidden');
@@ -1883,10 +2012,23 @@
       const m = movimientos[idx];
       const esUSD = Number(m.montoUSD) > 0;
       const montoStr = esUSD ? fmtUSD(m.montoUSD) : fmtCS(m.montoCS);
-      const ok = confirm(`¿Eliminar "${m.concepto || m.categoria}" (${m.tipo} ${montoStr} en ${m.cuenta})?\n\nEsto actualizará tus saldos y Google Sheets.`);
+      let abonoIdx = -1;
+      if (m.categoria === 'Pago Tarjeta' && m.tipo === 'Gasto' && /\(Salida\)$/i.test(m.concepto || '')) {
+        const base = String(m.concepto || '').replace(/\s*\(Salida\)$/i, '').trim();
+        abonoIdx = movimientos.findIndex(x =>
+          x.id !== m.id && x.tipo === 'Ingreso' && x.categoria === 'Pago Tarjeta' &&
+          x.fecha === m.fecha && Number(x.montoCS || 0) === Number(m.montoCS || 0) &&
+          Number(x.montoUSD || 0) === Number(m.montoUSD || 0) &&
+          String(x.concepto || '').replace(/\s*\(Abono\)$/i, '').trim() === base
+        );
+      }
+      const msgExtra = abonoIdx !== -1 ? ` → ${movimientos[abonoIdx].cuenta}` : '';
+      const ok = confirm(`¿Eliminar "${String(m.concepto || m.categoria).replace(/\s*\(Salida\)$/i, '')}" (${m.tipo} ${montoStr} en ${m.cuenta}${msgExtra})?\n\nEsto actualizará tus saldos y Google Sheets.`);
       if (!ok) return false;
 
-      movimientos.splice(idx, 1);
+      const idsToDrop = new Set([m.id]);
+      if (abonoIdx !== -1) idsToDrop.add(movimientos[abonoIdx].id);
+      movimientos = movimientos.filter(x => !idsToDrop.has(x.id));
       saveLocalState();
       calcularYRenderizar();
       showToast('Eliminando y sincronizando...');
@@ -2078,18 +2220,49 @@
           ? terceroEdit : resp;
         const idx = movimientos.findIndex(m => m.id === editingMovId);
         if (idx !== -1) {
-          movimientos[idx] = {
-            ...movimientos[idx],
-            fecha,
-            tipo: tipoEdit,
-            categoria: catEdit,
-            subcategoria: subcat,
-            cuenta,
-            montoCS,
-            montoUSD,
-            responsable: respEdit,
-            concepto: concepto || catEdit
-          };
+          if (currentAction === 'Pago Tarjeta' && editingPairedAbonoId !== null) {
+            const basePago = concepto || `Pago ${tarjetaDest}`;
+            movimientos[idx] = {
+              ...movimientos[idx],
+              fecha,
+              tipo: 'Gasto',
+              categoria: 'Pago Tarjeta',
+              subcategoria: '',
+              cuenta,
+              montoCS,
+              montoUSD,
+              responsable: 'Yo',
+              concepto: `${basePago} (Salida)`
+            };
+            const abIdx = movimientos.findIndex(m => m.id === editingPairedAbonoId);
+            if (abIdx !== -1) {
+              movimientos[abIdx] = {
+                ...movimientos[abIdx],
+                fecha,
+                tipo: 'Ingreso',
+                categoria: 'Pago Tarjeta',
+                subcategoria: '',
+                cuenta: tarjetaDest,
+                montoCS,
+                montoUSD,
+                responsable: resp,
+                concepto: `${basePago} (Abono)`
+              };
+            }
+          } else {
+            movimientos[idx] = {
+              ...movimientos[idx],
+              fecha,
+              tipo: tipoEdit,
+              categoria: catEdit,
+              subcategoria: subcat,
+              cuenta,
+              montoCS,
+              montoUSD,
+              responsable: respEdit,
+              concepto: concepto || catEdit
+            };
+          }
         }
         closeModal();
         saveLocalState();
@@ -2114,6 +2287,140 @@
       });
       showToast('¡Movimiento registrado!');
     });
+
+    function fmtShortDateEs(iso) {
+      const [y, m, d] = String(iso || '').split('-').map(Number);
+      if (!y || !m || !d) return iso;
+      const dt = new Date(y, m - 1, d, 12, 0, 0);
+      return dt.toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function toISODateMid(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCardCycleInfoClient(cardName) {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+      const todayMid = new Date(y, m, d, 12, 0, 0);
+      const DAY_MS = 86400000;
+      let cuts = [];
+
+      if (cardName === 'Tarjeta Credisiman') {
+        const anchorMs = new Date(2026, 11, 21, 12, 0, 0).getTime();
+        const k0 = Math.floor((todayMid.getTime() - anchorMs) / (30 * DAY_MS));
+        [k0, k0 + 1, k0 + 2].forEach(k => {
+          const cutObj = new Date(anchorMs + k * 30 * DAY_MS);
+          const payObj = new Date(cutObj.getTime() + 28 * DAY_MS);
+          cuts.push({ cutISO: toISODateMid(cutObj), payISO: toISODateMid(payObj), cutMs: cutObj.getTime(), payMs: payObj.getTime() });
+        });
+      } else {
+        const isBac = cardName === 'Tarjeta BAC';
+        const cutDay = isBac ? 3 : 26;
+        const payDay = isBac ? 24 : 16;
+        const payInNext = !isBac;
+        const lastCutM = d >= cutDay ? m : m - 1;
+        [lastCutM, lastCutM + 1, lastCutM + 2].forEach(cm => {
+          const cutObj = new Date(y, cm, cutDay, 12, 0, 0);
+          const payObj = new Date(y, payInNext ? cm + 1 : cm, payDay, 12, 0, 0);
+          cuts.push({ cutISO: toISODateMid(cutObj), payISO: toISODateMid(payObj), cutMs: cutObj.getTime(), payMs: payObj.getTime() });
+        });
+      }
+
+      const lastCut = cuts[0];
+      const nextCut = cuts[1];
+      const ultimoCortePendiente = lastCut.payMs >= todayMid.getTime();
+      return { cuts, ultimoCorte: lastCut.cutISO, proximoCorte: nextCut.cutISO, ultimoCortePendiente };
+    }
+
+    function renderEstadoCuentaOpcionesPapa() {
+      const cardSel = document.getElementById('ec-papa-tarjeta');
+      const corteSel = document.getElementById('ec-papa-corte');
+      if (!cardSel || !corteSel) return;
+      const cardName = cardSel.value;
+      const info = getCardCycleInfoClient(cardName);
+      const prevVal = corteSel.value;
+
+      corteSel.innerHTML = info.cuts.map((c, i) => {
+        const tag = i === 0 ? (info.ultimoCortePendiente ? 'Estado de cuenta actual' : 'Corte anterior')
+          : (i === 1 ? 'Próximo corte' : 'Ciclo siguiente');
+        return `<option value="${c.cutISO}">Corte ${fmtShortDateEs(c.cutISO)} · Paga ${fmtShortDateEs(c.payISO)} (${tag})</option>`;
+      }).join('');
+
+      if (info.cuts.some(c => c.cutISO === prevVal)) {
+        corteSel.value = prevVal;
+      } else {
+        corteSel.value = info.ultimoCortePendiente ? info.cuts[0].cutISO : info.cuts[1].cutISO;
+      }
+    }
+
+    function renderTarjetasCiclosResumen() {
+      const mapIds = [
+        { card: 'Tarjeta BAC', elId: 'tc-bac-ciclo' },
+        { card: 'Tarjeta Lafise', elId: 'tc-lafise-ciclo' },
+        { card: 'Tarjeta Credisiman', elId: 'tc-credisiman-ciclo' }
+      ];
+      mapIds.forEach(({ card, elId }) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const info = getCardCycleInfoClient(card);
+        let alCorteYo = 0, alCortePapa = 0, postYo = 0, postPapa = 0;
+        movimientos.filter(m => m.cuenta === card).forEach(m => {
+          const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
+          const delta = m.tipo === 'Gasto' ? v : (m.tipo === 'Ingreso' ? -v : 0);
+          const conc = String(m.concepto || '');
+          const esPostExplicit = /post[- ]?corte/i.test(conc);
+          const esSaldoIni = !esPostExplicit && (m.categoria === 'Ajuste Saldo' || /^Saldo inicial/i.test(conc));
+          const esPost = info.ultimoCortePendiente && (esPostExplicit || (!esSaldoIni && String(m.fecha || '') > info.ultimoCorte));
+          if (m.responsable === 'Papá') {
+            if (esPost) postPapa += delta; else alCortePapa += delta;
+          } else {
+            if (esPost) postYo += delta; else alCorteYo += delta;
+          }
+        });
+        const corteRef = info.ultimoCortePendiente ? info.cuts[0] : info.cuts[1];
+        const postTxt = (postYo !== 0 || postPapa !== 0)
+          ? ` · Sig. ciclo: Yo ${fmtCS(postYo)}${postPapa ? ' / Papá ' + fmtCS(postPapa) : ''}`
+          : '';
+        el.textContent = `Corte ${fmtShortDateEs(corteRef.cutISO)} (paga ${fmtShortDateEs(corteRef.payISO)}): Yo ${fmtCS(alCorteYo)} · Papá ${fmtCS(alCortePapa)}${postTxt}`;
+      });
+    }
+
+    const formPapaEcEl = document.getElementById('form-papa-ec');
+    if (formPapaEcEl) {
+      formPapaEcEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const tarjeta = document.getElementById('ec-papa-tarjeta').value;
+        const fechaCorte = document.getElementById('ec-papa-corte').value;
+        const moneda = document.getElementById('ec-papa-moneda').value;
+        const monto = parseFloat(document.getElementById('ec-papa-monto').value) || 0;
+        const rawConc = document.getElementById('ec-papa-concepto').value.trim();
+        if (!(monto > 0) || !fechaCorte) return;
+
+        const shortCard = tarjeta.replace('Tarjeta ', '');
+        const concepto = rawConc || `Estado de cuenta ${shortCard} (Corte ${fmtShortDateEs(fechaCorte)})`;
+        const res = registrarMovimientoDesdeDatos({
+          accion: 'Gasto',
+          fecha: fechaCorte,
+          resp: 'Papá',
+          cuenta: tarjeta,
+          tarjetaDest: tarjeta,
+          cat: 'Dinero Papá',
+          subcat: '',
+          moneda,
+          monto,
+          concepto,
+          origen: 'App'
+        });
+        document.getElementById('ec-papa-monto').value = '';
+        document.getElementById('ec-papa-concepto').value = '';
+        showToast('Cargado al estado de cuenta de Papá');
+        if (res && res.syncPromise) {
+          const s = await res.syncPromise;
+          if (s && s.ok) showToast(`Papá ${shortCard} sincronizado con Sheets`);
+        }
+      });
+    }
 
     // Listeners de tasa de cambio y filtros
     document.getElementById('tc-input').addEventListener('input', (e) => {
