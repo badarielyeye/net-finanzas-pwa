@@ -404,18 +404,25 @@
           </div>
         </div>
 
-        <!-- CARGAR CONSUMO DE PAPÁ POR ESTADO DE CUENTA -->
+        <!-- CARGAR / CUADRAR ESTADO DE CUENTA (YO O PAPÁ) -->
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-soft p-5 space-y-3.5">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900">Cargar Estado de Cuenta de Papá</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Elige la tarjeta y el corte al que corresponde el gasto de Papá. Suma a su deuda sin afectar tu dinero propio ni tu presupuesto.</p>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Cargar / Cuadrar Estado de Cuenta</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Agrega gastos no registrados, cargos bonificables (rebajas) o cuadra contra el total exacto de tu estado de cuenta.</p>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0">Papá TC</span>
+            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0">Ciclos TC</span>
           </div>
 
           <form id="form-papa-ec" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Responsable</label>
+                <select id="ec-resp" onchange="onEstadoCuentaFieldChange()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500">
+                  <option value="Yo">Yo (Propio)</option>
+                  <option value="Papá">Papá</option>
+                </select>
+              </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Tarjeta</label>
                 <select id="ec-papa-tarjeta" onchange="renderEstadoCuentaOpcionesPapa()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500">
@@ -424,35 +431,53 @@
                   <option value="Tarjeta Credisiman">Tarjeta Credisiman</option>
                 </select>
               </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Estado de Cuenta (Corte)</label>
-                <select id="ec-papa-corte" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500"></select>
+                <select id="ec-papa-corte" onchange="renderEstadoCuentaPreview()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500"></select>
               </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Modo</label>
+                <select id="ec-modo" onchange="onEstadoCuentaFieldChange()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-sky-500">
+                  <option value="gasto_extra">+ Gasto no registrado</option>
+                  <option value="bonificacion">− Cargo bonificable / Rebaja</option>
+                  <option value="cuadrar">⚖️ Cuadrar total del estado</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="ec-cat-wrap" class="hidden">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría (para tu presupuesto / pastel)</label>
+              <select id="ec-cat" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-sky-500"></select>
             </div>
 
             <div class="grid grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Moneda</label>
-                <select id="ec-papa-moneda" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500">
+                <select id="ec-papa-moneda" onchange="renderEstadoCuentaPreview()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-sky-500">
                   <option value="CS">C$</option>
                   <option value="USD">USD $</option>
                 </select>
               </div>
               <div class="col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Monto de Papá</label>
-                <input id="ec-papa-monto" type="number" step="0.01" min="0.01" required placeholder="0.00"
+                <label id="ec-monto-label" class="block text-xs font-semibold text-slate-600 mb-1">Monto faltante</label>
+                <input id="ec-papa-monto" type="number" step="0.01" min="0" required placeholder="0.00" oninput="renderEstadoCuentaPreview()"
                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-slate-900 focus:outline-none focus:border-sky-500" />
               </div>
             </div>
 
+            <div id="ec-preview-box" class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] text-slate-600 space-y-0.5"></div>
+
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Detalle / Concepto (opcional)</label>
-              <input id="ec-papa-concepto" type="text" placeholder="Ej. Estado de cuenta BAC 3 de enero (Papá)"
+              <input id="ec-papa-concepto" type="text" placeholder="Ej. Cargo bonificable BAC, gasto olvidado, corte 3 ene..."
                      class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-sky-500" />
             </div>
 
-            <button type="submit" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-all">
-              + Cargar al Estado de Cuenta de Papá
+            <button id="ec-submit-btn" type="submit" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-all">
+              Aplicar al Estado de Cuenta
             </button>
           </form>
         </div>
@@ -2333,6 +2358,104 @@
       return { cuts, ultimoCorte: lastCut.cutISO, proximoCorte: nextCut.cutISO, ultimoCortePendiente };
     }
 
+    function getCardBucketBalances(cardName, respTarget) {
+      const info = getCardCycleInfoClient(cardName);
+      let alCorte = 0, postCorte = 0;
+      movimientos.filter(m => m.cuenta === cardName && (m.responsable || 'Yo') === respTarget).forEach(m => {
+        const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
+        const delta = m.tipo === 'Gasto' ? v : (m.tipo === 'Ingreso' ? -v : 0);
+        const conc = String(m.concepto || '');
+        const esPostExplicit = /post[- ]?corte/i.test(conc);
+        const esSaldoIni = !esPostExplicit && (m.categoria === 'Ajuste Saldo' || /^Saldo inicial/i.test(conc));
+        const esPost = info.ultimoCorteTienePagoPendiente && (esPostExplicit || (!esSaldoIni && String(m.fecha || '') > info.ultimoCorte));
+        if (esPost) postCorte += delta;
+        else alCorte += delta;
+      });
+      return { info, alCorte, postCorte };
+    }
+
+    function syncEcCategoriaOptions() {
+      const ecCat = document.getElementById('ec-cat');
+      if (!ecCat) return;
+      const prev = ecCat.value || 'Ajuste Saldo';
+      const cats = ['Ajuste Saldo', ...getAllCategoriaNames().filter(c => c !== 'Ajuste Saldo' && c !== 'Pago Tarjeta')];
+      ecCat.innerHTML = cats.map(c => `<option value="${c}">${c === 'Ajuste Saldo' ? 'Ajuste Saldo (sin afectar pastel/ppto)' : c}</option>`).join('');
+      ecCat.value = cats.includes(prev) ? prev : 'Ajuste Saldo';
+    }
+
+    function onEstadoCuentaFieldChange() {
+      syncEcCategoriaOptions();
+      const resp = (document.getElementById('ec-resp') && document.getElementById('ec-resp').value) || 'Yo';
+      const modo = (document.getElementById('ec-modo') && document.getElementById('ec-modo').value) || 'gasto_extra';
+      const catWrap = document.getElementById('ec-cat-wrap');
+      const montoLbl = document.getElementById('ec-monto-label');
+      const btn = document.getElementById('ec-submit-btn');
+
+      if (catWrap) catWrap.classList.toggle('hidden', !(resp === 'Yo' && modo === 'gasto_extra'));
+      if (montoLbl) {
+        montoLbl.textContent = modo === 'cuadrar'
+          ? `Total exacto del estado (${resp})`
+          : (modo === 'bonificacion' ? 'Monto bonificable / a favor' : `Monto no registrado (${resp})`);
+      }
+      if (btn) {
+        btn.textContent = modo === 'cuadrar'
+          ? `⚖️ Cuadrar Estado de Cuenta (${resp})`
+          : (modo === 'bonificacion' ? `− Aplicar Bonificación / Rebaja (${resp})` : `+ Agregar Gasto al Corte (${resp})`);
+        btn.className = modo === 'bonificacion'
+          ? 'w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-all'
+          : (resp === 'Papá'
+            ? 'w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-all'
+            : 'w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition-all');
+      }
+      renderEstadoCuentaPreview();
+    }
+
+    function renderEstadoCuentaPreview() {
+      const box = document.getElementById('ec-preview-box');
+      if (!box) return;
+      const resp = (document.getElementById('ec-resp') && document.getElementById('ec-resp').value) || 'Yo';
+      const tarjeta = (document.getElementById('ec-papa-tarjeta') && document.getElementById('ec-papa-tarjeta').value) || 'Tarjeta BAC';
+      const fechaCorte = (document.getElementById('ec-papa-corte') && document.getElementById('ec-papa-corte').value) || '';
+      const modo = (document.getElementById('ec-modo') && document.getElementById('ec-modo').value) || 'gasto_extra';
+      const moneda = (document.getElementById('ec-papa-moneda') && document.getElementById('ec-papa-moneda').value) || 'CS';
+      const montoInpVal = parseFloat((document.getElementById('ec-papa-monto') && document.getElementById('ec-papa-monto').value) || '0') || 0;
+
+      const { info, alCorte, postCorte } = getCardBucketBalances(tarjeta, resp);
+      const isPostTarget = info.ultimoCorteTienePagoPendiente && fechaCorte > info.ultimoCorte;
+      const actualCS = isPostTarget ? postCorte : alCorte;
+      const actualUSD = actualCS / tasaCambio;
+
+      box.innerHTML = '';
+      const line1 = document.createElement('div');
+      line1.textContent = `Registrado en NeT para este corte (${resp}): ${fmtCS(actualCS)} (≈ ${fmtUSD(actualUSD)})`;
+      box.appendChild(line1);
+
+      const line2 = document.createElement('div');
+      const valCS = moneda === 'USD' ? montoInpVal * tasaCambio : montoInpVal;
+      if (modo === 'cuadrar') {
+        if (document.getElementById('ec-papa-monto') && document.getElementById('ec-papa-monto').value === '') {
+          line2.textContent = 'Escribe el total exacto que muestra tu estado de cuenta para calcular la diferencia.';
+        } else {
+          const diff = Number((valCS - actualCS).toFixed(2));
+          if (Math.abs(diff) < 0.01) {
+            line2.className = 'font-bold text-emerald-700';
+            line2.textContent = '✅ Ya coincide exacto con el total ingresado.';
+          } else if (diff > 0) {
+            line2.className = 'font-bold text-rose-700';
+            line2.textContent = `Se agregará Gasto faltante de +${fmtCS(diff)} para cerrar en ${fmtCS(valCS)}.`;
+          } else {
+            line2.className = 'font-bold text-emerald-700';
+            line2.textContent = `Se aplicará Cargo bonificable / Rebaja de −${fmtCS(Math.abs(diff))} para cerrar en ${fmtCS(valCS)}.`;
+          }
+        }
+      } else if (valCS > 0) {
+        const nuevo = modo === 'bonificacion' ? (actualCS - valCS) : (actualCS + valCS);
+        line2.className = modo === 'bonificacion' ? 'font-bold text-emerald-700' : 'font-bold text-slate-800';
+        line2.textContent = `Nuevo saldo de este corte (${resp}): ${fmtCS(nuevo)}`;
+      }
+      if (line2.textContent) box.appendChild(line2);
+    }
+
     function renderEstadoCuentaOpcionesPapa() {
       const cardSel = document.getElementById('ec-papa-tarjeta');
       const corteSel = document.getElementById('ec-papa-corte');
@@ -2342,7 +2465,7 @@
       const prevVal = corteSel.value;
 
       corteSel.innerHTML = info.cuts.map((c, i) => {
-        const tag = i === 0 ? (info.ultimoCortePendiente ? 'Estado de cuenta actual' : 'Corte anterior')
+        const tag = i === 0 ? (info.ultimoCorteTienePagoPendiente ? 'Estado de cuenta actual' : 'Corte anterior')
           : (i === 1 ? 'Próximo corte' : 'Ciclo siguiente');
         return `<option value="${c.cutISO}">Corte ${fmtShortDateEs(c.cutISO)} · Paga ${fmtShortDateEs(c.payISO)} (${tag})</option>`;
       }).join('');
@@ -2350,8 +2473,9 @@
       if (info.cuts.some(c => c.cutISO === prevVal)) {
         corteSel.value = prevVal;
       } else {
-        corteSel.value = info.ultimoCortePendiente ? info.cuts[0].cutISO : info.cuts[1].cutISO;
+        corteSel.value = info.ultimoCorteTienePagoPendiente ? info.cuts[0].cutISO : info.cuts[1].cutISO;
       }
+      onEstadoCuentaFieldChange();
     }
 
     function renderTarjetasCiclosResumen() {
@@ -2390,34 +2514,74 @@
     if (formPapaEcEl) {
       formPapaEcEl.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const resp = (document.getElementById('ec-resp') && document.getElementById('ec-resp').value) || 'Yo';
         const tarjeta = document.getElementById('ec-papa-tarjeta').value;
         const fechaCorte = document.getElementById('ec-papa-corte').value;
+        const modo = (document.getElementById('ec-modo') && document.getElementById('ec-modo').value) || 'gasto_extra';
         const moneda = document.getElementById('ec-papa-moneda').value;
-        const monto = parseFloat(document.getElementById('ec-papa-monto').value) || 0;
+        const montoRaw = parseFloat(document.getElementById('ec-papa-monto').value);
         const rawConc = document.getElementById('ec-papa-concepto').value.trim();
-        if (!(monto > 0) || !fechaCorte) return;
+        if (isNaN(montoRaw) || montoRaw < 0 || (modo !== 'cuadrar' && !(montoRaw > 0)) || !fechaCorte) return;
 
+        const { info, alCorte, postCorte } = getCardBucketBalances(tarjeta, resp);
+        const isPostTarget = info.ultimoCorteTienePagoPendiente && fechaCorte > info.ultimoCorte;
+        const postTag = isPostTarget ? ' (Post-corte)' : '';
         const shortCard = tarjeta.replace('Tarjeta ', '');
-        const concepto = rawConc || `Estado de cuenta ${shortCard} (Corte ${fmtShortDateEs(fechaCorte)})`;
+
+        let accionFinal = 'Gasto';
+        let monedaFinal = moneda;
+        let montoFinal = montoRaw;
+        let catFinal = resp === 'Papá' ? 'Dinero Papá' : 'Ajuste Saldo';
+        let concDefault = `Estado de cuenta ${shortCard} (Corte ${fmtShortDateEs(fechaCorte)})`;
+
+        if (modo === 'bonificacion') {
+          accionFinal = 'Ingreso';
+          catFinal = resp === 'Papá' ? 'Dinero Papá' : 'Ajuste Saldo';
+          concDefault = `Cargo bonificable / Rebaja ${shortCard} (Corte ${fmtShortDateEs(fechaCorte)})`;
+        } else if (modo === 'cuadrar') {
+          const actualCS = isPostTarget ? postCorte : alCorte;
+          const objetivoCS = moneda === 'USD' ? montoRaw * tasaCambio : montoRaw;
+          const diffCS = Number((objetivoCS - actualCS).toFixed(2));
+          if (Math.abs(diffCS) < 0.01) {
+            showToast('Este corte ya está cuadrado al centavo');
+            return;
+          }
+          if (diffCS > 0) {
+            accionFinal = 'Gasto';
+            catFinal = resp === 'Papá' ? 'Dinero Papá' : 'Ajuste Saldo';
+            concDefault = `Cuadre estado ${shortCard} · Gasto faltante (Corte ${fmtShortDateEs(fechaCorte)})`;
+          } else {
+            accionFinal = 'Ingreso';
+            catFinal = resp === 'Papá' ? 'Dinero Papá' : 'Ajuste Saldo';
+            concDefault = `Cuadre estado ${shortCard} · Bonificable/Rebaja (Corte ${fmtShortDateEs(fechaCorte)})`;
+          }
+          monedaFinal = 'CS';
+          montoFinal = Math.abs(diffCS);
+        } else if (resp === 'Yo') {
+          catFinal = (document.getElementById('ec-cat') && document.getElementById('ec-cat').value) || 'Ajuste Saldo';
+        }
+
+        const concepto = (rawConc || concDefault) + postTag;
         const res = registrarMovimientoDesdeDatos({
-          accion: 'Gasto',
+          accion: accionFinal,
           fecha: fechaCorte,
-          resp: 'Papá',
+          resp,
           cuenta: tarjeta,
           tarjetaDest: tarjeta,
-          cat: 'Dinero Papá',
+          cat: catFinal,
           subcat: '',
-          moneda,
-          monto,
+          moneda: monedaFinal,
+          monto: montoFinal,
           concepto,
           origen: 'App'
         });
         document.getElementById('ec-papa-monto').value = '';
         document.getElementById('ec-papa-concepto').value = '';
-        showToast('Cargado al estado de cuenta de Papá');
+        renderEstadoCuentaPreview();
+        showToast(`Estado de cuenta ${shortCard} (${resp}) actualizado`);
         if (res && res.syncPromise) {
           const s = await res.syncPromise;
-          if (s && s.ok) showToast(`Papá ${shortCard} sincronizado con Sheets`);
+          if (s && s.ok) showToast(`${shortCard} (${resp}) sincronizado con Sheets`);
         }
       });
     }
