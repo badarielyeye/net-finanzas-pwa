@@ -733,6 +733,7 @@
             <input id="neto-sim-monto" type="number" step="0.01" placeholder="C$" class="w-20 px-2 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none" />
             <input id="neto-sim-desc" type="text" placeholder="Ej. Cena novia, herramienta..." class="flex-1 min-w-0 px-2 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs text-slate-800 focus:outline-none" />
             <button type="button" onclick="ejecutarSimulacionNeto()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">Probar</button>
+            <button type="button" onclick="abrirBorradorDirectoNeto()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold shrink-0" title="Abrir tarjeta de confirmación rápida">+ Anotar</button>
           </div>
 
           <form id="neto-form" class="flex gap-2 shrink-0 pb-[env(safe-area-inset-bottom)]">
@@ -1157,14 +1158,22 @@
     }
 
     async function syncPostToServer(mode, payload) {
-      if (!API_URL) return;
+      if (!API_URL) return { ok: false, error: 'Sin API_URL' };
       try {
-        await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ token: API_TOKEN, mode, ...payload })
         });
-      } catch (_) {}
+        const text = await res.text();
+        try {
+          return JSON.parse(text);
+        } catch {
+          return { ok: res.ok };
+        }
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : 'Error de red' };
+      }
     }
 
     // =========================================================
@@ -1174,6 +1183,7 @@
       // 1. Cuentas bancarias y efectivo
       let totalDineroPropioCS = 0;
       let totalTransitoCS = 0;
+      const porCuentaResumen = {};
       const tbody = document.getElementById('tabla-cuentas-body');
       tbody.innerHTML = '';
 
@@ -1199,6 +1209,7 @@
         const mult = cta.isUSD ? tasaCambio : 1;
         totalDineroPropioCS += dineroReal * mult;
         totalTransitoCS += transitoNeto * mult;
+        porCuentaResumen[cta.id] = { dineroReal, saldoBanco, transitoNeto, isUSD: cta.isUSD };
 
         const fmt = cta.isUSD ? fmtUSD : fmtCS;
         const realClass = dineroReal < 0 ? 'text-rose-600' : 'text-emerald-700';
@@ -1267,6 +1278,17 @@
       const totalCompromisos = compPrestamo + compSusc + compExtras;
 
       const liquidezReal = totalDineroPropioCS - deudaPropiaTC - totalCompromisos;
+      window.__netFinSummary = {
+        liquidezReal,
+        totalDineroPropioCS,
+        deudaPropiaTC,
+        deudaPapaTC,
+        mamaRetenido,
+        papaRetenido,
+        totalCompromisos,
+        porCuenta: porCuentaResumen,
+        porTarjeta: { 'Tarjeta BAC': tcBAC, 'Tarjeta Lafise': tcLafise, 'Tarjeta Credisiman': tcCredisiman }
+      };
 
       // Actualizar Hero y KPIs
       document.getElementById('hero-liquidez').textContent = fmtCS(liquidezReal);
@@ -1734,6 +1756,101 @@
       setTimeout(() => t.classList.add('opacity-0', '-translate-y-2'), 2400);
     }
 
+    function registrarMovimientoDesdeDatos({ accion, fecha, resp, cuenta, tarjetaDest, cat, subcat, moneda, monto, concepto }) {
+      const mVal = Number(monto || 0);
+      if (!(mVal > 0)) return { ok: false, error: 'Monto inválido' };
+
+      const montoCS = moneda === 'CS' ? mVal : 0;
+      const montoUSD = moneda === 'USD' ? mVal : 0;
+      let nextId = movimientos.length ? Math.max(...movimientos.map(m => m.id)) + 1 : 1;
+      const respSafe = resp || 'Yo';
+      const catSafe = cat || 'Otros';
+      const concSafe = String(concepto || '').trim();
+
+      if (accion === 'Tránsito Papás') {
+        const tercero = respSafe === 'Yo' ? 'Mamá' : respSafe;
+        movimientos.push({
+          id: nextId,
+          fecha,
+          tipo: 'Tránsito',
+          categoria: `Dinero ${tercero}`,
+          cuenta,
+          montoCS,
+          montoUSD,
+          responsable: tercero,
+          concepto: concSafe || `Depósito ${tercero}`
+        });
+      } else if (accion === 'Devolución Papás') {
+        const tercero = respSafe === 'Yo' ? 'Mamá' : respSafe;
+        movimientos.push({
+          id: nextId,
+          fecha,
+          tipo: 'Gasto',
+          categoria: `Dinero ${tercero}`,
+          cuenta,
+          montoCS,
+          montoUSD,
+          responsable: tercero,
+          concepto: concSafe || `Devolución a ${tercero}`
+        });
+      } else if (accion === 'Pago Tarjeta') {
+        movimientos.push({
+          id: nextId++,
+          fecha,
+          tipo: 'Gasto',
+          categoria: 'Pago Tarjeta',
+          cuenta,
+          montoCS,
+          montoUSD,
+          responsable: 'Yo',
+          concepto: `${concSafe || 'Pago ' + tarjetaDest} (Salida)`
+        });
+        movimientos.push({
+          id: nextId,
+          fecha,
+          tipo: 'Ingreso',
+          categoria: 'Pago Tarjeta',
+          cuenta: tarjetaDest,
+          montoCS,
+          montoUSD,
+          responsable: respSafe,
+          concepto: `${concSafe || 'Pago ' + tarjetaDest} (Abono)`
+        });
+      } else {
+        movimientos.push({
+          id: nextId,
+          fecha,
+          tipo: accion,
+          categoria: catSafe,
+          subcategoria: subcat || '',
+          cuenta,
+          montoCS,
+          montoUSD,
+          responsable: respSafe,
+          concepto: concSafe || catSafe
+        });
+      }
+
+      saveLocalState();
+      const postMode = accion === 'Tránsito Papás' ? 'deposito_tercero'
+        : accion === 'Devolución Papás' ? 'devolucion_tercero'
+        : accion === 'Pago Tarjeta' ? 'pago_tarjeta'
+        : 'simple';
+      const syncPromise = syncPostToServer(postMode, {
+        fecha,
+        tipo: accion,
+        categoria: catSafe,
+        cuenta,
+        tarjetaDest,
+        montoCS,
+        montoUSD,
+        responsable: respSafe,
+        concepto: concSafe || catSafe
+      });
+      calcularYRenderizar();
+      return { ok: true, syncPromise };
+    }
+
     document.getElementById('form-mov').addEventListener('submit', (e) => {
       e.preventDefault();
       const fecha = document.getElementById('f-fecha').value;
@@ -1748,11 +1865,9 @@
 
       if (monto <= 0) return;
 
-      const montoCS = moneda === 'CS' ? monto : 0;
-      const montoUSD = moneda === 'USD' ? monto : 0;
-      let nextId = movimientos.length ? Math.max(...movimientos.map(m => m.id)) + 1 : 1;
-
       if (editingMovId !== null) {
+        const montoCS = moneda === 'CS' ? monto : 0;
+        const montoUSD = moneda === 'USD' ? monto : 0;
         const idx = movimientos.findIndex(m => m.id === editingMovId);
         if (idx !== -1) {
           movimientos[idx] = {
@@ -1776,87 +1891,19 @@
         return;
       }
 
-      if (currentAction === 'Tránsito Papás') {
-        movimientos.push({
-          id: nextId,
-          fecha,
-          tipo: 'Tránsito',
-          categoria: `Dinero ${resp === 'Yo' ? 'Mamá' : resp}`,
-          cuenta,
-          montoCS,
-          montoUSD,
-          responsable: resp === 'Yo' ? 'Mamá' : resp,
-          concepto: concepto || `Depósito ${resp}`
-        });
-      } else if (currentAction === 'Devolución Papás') {
-        movimientos.push({
-          id: nextId,
-          fecha,
-          tipo: 'Gasto',
-          categoria: `Dinero ${resp === 'Yo' ? 'Mamá' : resp}`,
-          cuenta,
-          montoCS,
-          montoUSD,
-          responsable: resp === 'Yo' ? 'Mamá' : resp,
-          concepto: concepto || `Devolución a ${resp}`
-        });
-      } else if (currentAction === 'Pago Tarjeta') {
-        // Partida doble automática: salida banco + abono tarjeta
-        movimientos.push({
-          id: nextId++,
-          fecha,
-          tipo: 'Gasto',
-          categoria: 'Pago Tarjeta',
-          cuenta,
-          montoCS,
-          montoUSD,
-          responsable: 'Yo',
-          concepto: `${concepto || 'Pago ' + tarjetaDest} (Salida)`
-        });
-        movimientos.push({
-          id: nextId,
-          fecha,
-          tipo: 'Ingreso',
-          categoria: 'Pago Tarjeta',
-          cuenta: tarjetaDest,
-          montoCS,
-          montoUSD,
-          responsable: resp,
-          concepto: `${concepto || 'Pago ' + tarjetaDest} (Abono)`
-        });
-      } else {
-        movimientos.push({
-          id: nextId,
-          fecha,
-          tipo: currentAction,
-          categoria: cat,
-          subcategoria: subcat,
-          cuenta,
-          montoCS,
-          montoUSD,
-          responsable: resp,
-          concepto: concepto || cat
-        });
-      }
-
       closeModal();
-      saveLocalState();
-      const postMode = currentAction === 'Tránsito Papás' ? 'deposito_tercero'
-        : currentAction === 'Devolución Papás' ? 'devolucion_tercero'
-        : currentAction === 'Pago Tarjeta' ? 'pago_tarjeta'
-        : 'simple';
-      syncPostToServer(postMode, {
+      registrarMovimientoDesdeDatos({
+        accion: currentAction,
         fecha,
-        tipo: currentAction,
-        categoria: cat,
+        resp,
         cuenta,
         tarjetaDest,
-        montoCS,
-        montoUSD,
-        responsable: resp,
+        cat,
+        subcat,
+        moneda,
+        monto,
         concepto
       });
-      calcularYRenderizar();
       showToast('¡Movimiento registrado!');
     });
 
@@ -2409,6 +2456,7 @@
       wiggle: 0,
       pointer: { x: 0, y: 0 },
       history: [],
+      lastSnapshot: null,
       threeLoading: false,
       renderer: null,
       scene: null,
@@ -2910,6 +2958,377 @@
       });
     }
 
+    function getLocalTodayISO() {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+    }
+
+    function getAllCategoriaNames() {
+      const sel = document.getElementById('f-cat');
+      const set = new Set(sel ? Array.from(sel.options).map(o => o.value) : []);
+      customCategorias.forEach(c => { if (c) set.add(c); });
+      return Array.from(set);
+    }
+
+    function getNetoCardCycleHint(cardName, fechaISO) {
+      const snapCard = netoState.lastSnapshot && netoState.lastSnapshot.tarjetas
+        ? netoState.lastSnapshot.tarjetas[cardName]
+        : null;
+      if (snapCard) {
+        if (snapCard.corte_confirmado && fechaISO <= snapCard.corte_confirmado) {
+          return `Entra al corte ${snapCard.corte_confirmado} → pago ${snapCard.pago_estado_cuenta_actual}`;
+        }
+        return `Ciclo actual → pago ${snapCard.pago_si_compras_hoy}`;
+      }
+      if (cardName === 'Tarjeta BAC') return 'BAC corta día 3 / paga día 24';
+      if (cardName === 'Tarjeta Lafise') return 'Lafise corta día 16 / paga día 26 mes sig.';
+      if (cardName === 'Tarjeta Credisiman') return 'Credisiman corta cada 30d / +28d pago (solo Siman)';
+      return '';
+    }
+
+    function computeNetoDraftImpact(draft) {
+      const s = window.__netFinSummary || { liquidezReal: 0, porCuenta: {}, porTarjeta: {}, mamaRetenido: 0, papaRetenido: 0 };
+      const valCS = draft.moneda === 'USD' ? Number(draft.monto || 0) * tasaCambio : Number(draft.monto || 0);
+      const tarjetasIds = ['Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'];
+      const esTarjeta = tarjetasIds.includes(draft.cuenta);
+      const notes = [];
+      let liqDespues = s.liquidezReal;
+      let level = 'ok';
+
+      if (!(valCS > 0)) {
+        return { level: 'warn', lines: ['Ingresa un monto mayor a 0 para calcular el impacto real.'] };
+      }
+
+      if (draft.accion === 'Gasto') {
+        if (draft.resp === 'Yo') {
+          liqDespues = s.liquidezReal - valCS;
+          notes.push(`Liquidez real: ${fmtCS(s.liquidezReal)} → ${fmtCS(liqDespues)}`);
+        } else {
+          notes.push(`Sin cambio en tu dinero (${draft.resp}: ${fmtCS(valCS)})`);
+        }
+
+        if (esTarjeta) {
+          const hint = getNetoCardCycleHint(draft.cuenta, draft.fecha);
+          if (hint) notes.push(`💳 ${hint}`);
+          if (draft.cuenta === 'Tarjeta Credisiman' && !/siman|ropa|regalo/i.test(`${draft.cat} ${draft.concepto}`)) {
+            level = 'warn';
+            notes.push('⚠️ Credisiman solo aplica dentro de tiendas Siman.');
+          }
+        } else if (s.porCuenta[draft.cuenta]) {
+          const c = s.porCuenta[draft.cuenta];
+          const deltaCta = c.isUSD ? (draft.moneda === 'USD' ? draft.monto : draft.monto / tasaCambio) : valCS;
+          const afterCta = c.dineroReal - deltaCta;
+          const f = c.isUSD ? fmtUSD : fmtCS;
+          notes.push(`Saldo propio ${draft.cuenta}: ${f(c.dineroReal)} → ${f(afterCta)}`);
+          if (afterCta < 0) level = 'warn';
+        }
+
+        if (draft.resp === 'Yo') {
+          const pCfg = presupuestosConfig.find(p => p.categoria === draft.cat);
+          if (pCfg) {
+            const curYM = String(draft.fecha || getLocalTodayISO()).slice(0, 7);
+            const gastadoMes = movimientos
+              .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo' && m.categoria === draft.cat && String(m.fecha || '').slice(0, 7) === curYM)
+              .reduce((acc, m) => acc + Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio, 0);
+            const dispAntes = Number(pCfg.limite || 0) - gastadoMes;
+            const dispDesp = dispAntes - valCS;
+            notes.push(`Presupuesto ${draft.cat}: ${fmtCS(dispAntes)} → ${fmtCS(dispDesp)}`);
+            if (dispDesp < 0) level = 'warn';
+          }
+        }
+      } else if (draft.accion === 'Ingreso') {
+        if (esTarjeta) {
+          notes.push(`Abono a ${draft.cuenta} (${draft.resp}): reduce deuda en ${fmtCS(valCS)}`);
+          if (draft.resp === 'Yo') notes.push(`Liquidez real: ${fmtCS(s.liquidezReal)} → ${fmtCS(s.liquidezReal + valCS)}`);
+        } else {
+          liqDespues = s.liquidezReal + valCS;
+          notes.push(`Liquidez real: ${fmtCS(s.liquidezReal)} → ${fmtCS(liqDespues)}`);
+        }
+      } else if (draft.accion === 'Tránsito Papás') {
+        const retActual = draft.resp === 'Papá' ? s.papaRetenido : s.mamaRetenido;
+        notes.push(`Tu dinero no cambia. Retenido ${draft.resp}: ${fmtCS(retActual)} → ${fmtCS(retActual + valCS)}`);
+      } else if (draft.accion === 'Devolución Papás') {
+        const retActual = draft.resp === 'Papá' ? s.papaRetenido : s.mamaRetenido;
+        const retDesp = retActual - valCS;
+        notes.push(`Tu dinero no cambia. Retenido ${draft.resp}: ${fmtCS(retActual)} → ${fmtCS(retDesp)}`);
+        if (retDesp < 0) level = 'warn';
+      } else if (draft.accion === 'Pago Tarjeta') {
+        const tcObj = s.porTarjeta[draft.tarjetaDest];
+        if (tcObj) {
+          notes.push(`Partida doble: sale de ${draft.cuenta} y abona a ${draft.tarjetaDest}`);
+          if (draft.resp === 'Yo') {
+            notes.push(`Deuda propia ${draft.tarjetaDest}: ${fmtCS(tcObj.yo)} → ${fmtCS(tcObj.yo - valCS)}`);
+          } else {
+            notes.push(`Deuda ${draft.resp} ${draft.tarjetaDest}: ${fmtCS(tcObj.papa)} → ${fmtCS(tcObj.papa - valCS)}`);
+          }
+        }
+      }
+
+      if (liqDespues < 0 && draft.accion === 'Gasto' && draft.resp === 'Yo') level = 'warn';
+      return { level, lines: notes };
+    }
+
+    function buildNetoDraftCard(draftIn) {
+      const wrap = document.createElement('div');
+      wrap.className = 'mt-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50/45 p-2.5 space-y-2';
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-2';
+      const title = document.createElement('span');
+      title.className = 'text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-800';
+      title.textContent = '⚡ Confirmar registro en 1 clic';
+      const statusBadge = document.createElement('span');
+      statusBadge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-100 text-amber-800';
+      statusBadge.textContent = 'Borrador editable';
+      header.append(title, statusBadge);
+      wrap.appendChild(header);
+
+      const grid1 = document.createElement('div');
+      grid1.className = 'grid grid-cols-2 gap-1.5';
+
+      const accionSel = document.createElement('select');
+      accionSel.className = 'w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:outline-none focus:border-emerald-500';
+      ['Gasto', 'Ingreso', 'Tránsito Papás', 'Devolución Papás', 'Pago Tarjeta'].forEach(a => {
+        const o = document.createElement('option'); o.value = a; o.textContent = a; accionSel.appendChild(o);
+      });
+      accionSel.value = ['Gasto', 'Ingreso', 'Tránsito Papás', 'Devolución Papás', 'Pago Tarjeta'].includes(draftIn.accion) ? draftIn.accion : 'Gasto';
+
+      const fechaInp = document.createElement('input');
+      fechaInp.type = 'date';
+      fechaInp.className = 'w-full min-w-0 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-500';
+      fechaInp.value = /^\d{4}-\d{2}-\d{2}$/.test(String(draftIn.fecha || '')) ? draftIn.fecha : getLocalTodayISO();
+      grid1.append(accionSel, fechaInp);
+      wrap.appendChild(grid1);
+
+      const grid2 = document.createElement('div');
+      grid2.className = 'grid grid-cols-3 gap-1.5';
+      const monedaSel = document.createElement('select');
+      monedaSel.className = 'w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:outline-none focus:border-emerald-500';
+      monedaSel.innerHTML = '<option value="CS">C$</option><option value="USD">USD $</option>';
+      monedaSel.value = draftIn.moneda === 'USD' ? 'USD' : 'CS';
+
+      const montoInp = document.createElement('input');
+      montoInp.type = 'number'; montoInp.step = '0.01'; montoInp.min = '0.01'; montoInp.placeholder = '0.00';
+      montoInp.className = 'col-span-2 w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-extrabold text-slate-900 focus:outline-none focus:border-emerald-500';
+      montoInp.value = Number(draftIn.monto || 0) > 0 ? Number(draftIn.monto).toFixed(2) : '';
+      grid2.append(monedaSel, montoInp);
+      wrap.appendChild(grid2);
+
+      const grid3 = document.createElement('div');
+      grid3.className = 'grid grid-cols-2 gap-1.5';
+      const cuentaSel = document.createElement('select');
+      cuentaSel.className = 'w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-500';
+
+      const catSel = document.createElement('select');
+      catSel.className = 'w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-500';
+      const allCats = getAllCategoriaNames();
+      if (draftIn.categoria && !allCats.includes(draftIn.categoria)) allCats.push(draftIn.categoria);
+      allCats.forEach(c => {
+        const o = document.createElement('option'); o.value = c; o.textContent = c; catSel.appendChild(o);
+      });
+      catSel.value = draftIn.categoria && allCats.includes(draftIn.categoria) ? draftIn.categoria : 'Otros';
+
+      const destSel = document.createElement('select');
+      destSel.className = 'hidden w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-500';
+      ['Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'].forEach(t => {
+        const o = document.createElement('option'); o.value = t; o.textContent = t; destSel.appendChild(o);
+      });
+      destSel.value = ['Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'].includes(draftIn.tarjetaDest) ? draftIn.tarjetaDest : 'Tarjeta Lafise';
+      grid3.append(cuentaSel, catSel, destSel);
+      wrap.appendChild(grid3);
+
+      const grid4 = document.createElement('div');
+      grid4.className = 'grid grid-cols-2 gap-1.5';
+      const respSel = document.createElement('select');
+      respSel.className = 'w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-800 focus:outline-none focus:border-emerald-500';
+      const concInp = document.createElement('input');
+      concInp.type = 'text'; concInp.placeholder = 'Concepto...';
+      concInp.className = 'w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] text-slate-800 focus:outline-none focus:border-emerald-500';
+      concInp.value = String(draftIn.concepto || '');
+      grid4.append(respSel, concInp);
+      wrap.appendChild(grid4);
+
+      const impactBox = document.createElement('div');
+      impactBox.className = 'rounded-lg px-2.5 py-1.5 text-[10.5px] leading-snug space-y-0.5 bg-white border border-slate-200 text-slate-600';
+      wrap.appendChild(impactBox);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center justify-end gap-1.5 pt-0.5';
+      const discardBtn = document.createElement('button');
+      discardBtn.type = 'button';
+      discardBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:bg-slate-200/70 transition';
+      discardBtn.textContent = 'Descartar';
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.type = 'button';
+      confirmBtn.className = 'flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-bold shadow-sm active:scale-[0.99] transition';
+      confirmBtn.textContent = '✓ Confirmar y guardar';
+      actions.append(discardBtn, confirmBtn);
+      wrap.appendChild(actions);
+
+      const allAccounts = [...cuentasBancoIds, 'Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'];
+      let initialAccount = allAccounts.includes(draftIn.cuenta) ? draftIn.cuenta : 'BAC C$';
+      let initialResp = ['Yo', 'Mamá', 'Papá'].includes(draftIn.responsable) ? draftIn.responsable : 'Yo';
+
+      function syncFieldConstraints(isInit) {
+        const accion = accionSel.value;
+        const isPagoTC = accion === 'Pago Tarjeta';
+        const bankOnly = accion === 'Pago Tarjeta' || accion === 'Devolución Papás' || accion === 'Tránsito Papás';
+        const allowedAccounts = bankOnly ? cuentasBancoIds : allAccounts;
+        const prevCuenta = isInit ? initialAccount : cuentaSel.value;
+        cuentaSel.innerHTML = allowedAccounts.map(c => `<option value="${c}">${c}</option>`).join('');
+        cuentaSel.value = allowedAccounts.includes(prevCuenta) ? prevCuenta : allowedAccounts[0];
+
+        catSel.classList.toggle('hidden', isPagoTC);
+        destSel.classList.toggle('hidden', !isPagoTC);
+
+        const esTarjeta = ['Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'].includes(cuentaSel.value);
+        let allowedResp = ['Yo'];
+        if (accion === 'Tránsito Papás' || accion === 'Devolución Papás') {
+          allowedResp = ['Mamá', 'Papá'];
+        } else if (((accion === 'Gasto' || accion === 'Ingreso') && esTarjeta) || isPagoTC) {
+          allowedResp = ['Yo', 'Mamá', 'Papá'];
+        }
+        const prevResp = isInit ? initialResp : respSel.value;
+        respSel.innerHTML = allowedResp.map(r => `<option value="${r}">${r === 'Yo' ? 'Yo (Propio)' : r}</option>`).join('');
+        respSel.value = allowedResp.includes(prevResp) ? prevResp : allowedResp[0];
+
+        if (accion === 'Tránsito Papás' || accion === 'Devolución Papás') {
+          const autoCat = `Dinero ${respSel.value === 'Papá' ? 'Papá' : 'Mamá'}`;
+          if (Array.from(catSel.options).some(o => o.value === autoCat)) catSel.value = autoCat;
+        }
+      }
+
+      function refreshImpact() {
+        const draft = {
+          accion: accionSel.value,
+          fecha: fechaInp.value,
+          moneda: monedaSel.value,
+          monto: parseFloat(montoInp.value) || 0,
+          cuenta: cuentaSel.value,
+          tarjetaDest: destSel.value,
+          cat: catSel.value,
+          resp: respSel.value,
+          concepto: concInp.value.trim()
+        };
+        const imp = computeNetoDraftImpact(draft);
+        impactBox.className = imp.level === 'warn'
+          ? 'rounded-lg px-2.5 py-1.5 text-[10.5px] leading-snug space-y-0.5 bg-amber-50 border border-amber-200 text-amber-900'
+          : 'rounded-lg px-2.5 py-1.5 text-[10.5px] leading-snug space-y-0.5 bg-white border border-slate-200 text-slate-600';
+        impactBox.innerHTML = '';
+        imp.lines.forEach(l => {
+          const lineEl = document.createElement('div');
+          lineEl.textContent = l;
+          impactBox.appendChild(lineEl);
+        });
+      }
+
+      syncFieldConstraints(true);
+      refreshImpact();
+
+      accionSel.addEventListener('change', () => { syncFieldConstraints(false); refreshImpact(); });
+      cuentaSel.addEventListener('change', () => { syncFieldConstraints(false); refreshImpact(); });
+      [fechaInp, monedaSel, montoInp, catSel, destSel, respSel, concInp].forEach(el => {
+        el.addEventListener('input', refreshImpact);
+        el.addEventListener('change', refreshImpact);
+      });
+
+      discardBtn.onclick = () => {
+        wrap.innerHTML = '<p class="text-[10.5px] text-slate-500 italic">Borrador descartado.</p>';
+        wrap.className = 'mt-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5';
+      };
+
+      confirmBtn.onclick = async () => {
+        const montoNum = parseFloat(montoInp.value) || 0;
+        if (!(montoNum > 0)) {
+          montoInp.focus();
+          showToast('Ingresa un monto mayor a 0');
+          return;
+        }
+        const payload = {
+          accion: accionSel.value,
+          fecha: fechaInp.value || getLocalTodayISO(),
+          resp: respSel.value,
+          cuenta: cuentaSel.value,
+          tarjetaDest: destSel.value,
+          cat: accionSel.value === 'Pago Tarjeta' ? 'Pago Tarjeta' : catSel.value,
+          subcat: '',
+          moneda: monedaSel.value,
+          monto: montoNum,
+          concepto: concInp.value.trim() || (accionSel.value === 'Pago Tarjeta' ? `Pago ${destSel.value}` : catSel.value)
+        };
+
+        const allControls = [accionSel, fechaInp, monedaSel, montoInp, cuentaSel, catSel, destSel, respSel, concInp, discardBtn, confirmBtn];
+        allControls.forEach(c => { c.disabled = true; });
+        confirmBtn.textContent = 'Guardando...';
+        statusBadge.textContent = 'Sincronizando';
+
+        const res = registrarMovimientoDesdeDatos(payload);
+        const sym = payload.moneda === 'USD' ? '$ ' : 'C$ ';
+        netoState.history.push({
+          role: 'user',
+          text: `Confirmado en NeT: ${payload.accion} ${sym}${montoNum.toFixed(2)} (${payload.cuenta}, ${payload.cat}, ${payload.resp}).`
+        });
+        netoState.history = netoState.history.slice(-8);
+
+        let syncRes = { ok: false };
+        if (res && res.syncPromise) syncRes = await res.syncPromise;
+
+        if (syncRes && syncRes.ok) {
+          wrap.className = 'mt-1.5 rounded-xl border border-emerald-300 bg-emerald-50/80 p-2.5 space-y-1';
+          statusBadge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-600 text-white';
+          statusBadge.textContent = '✅ Guardado';
+          confirmBtn.textContent = 'Registrado en NeT + Sheets';
+          setNetoMood('happy', 'Neto · Movimiento guardado', `${payload.accion} por ${sym}${montoNum.toFixed(2)} en ${payload.cuenta} ya impactó tu liquidez y Google Sheets.`);
+          showToast('¡Registrado en NeT y Sheets!');
+        } else {
+          wrap.className = 'mt-1.5 rounded-xl border border-amber-300 bg-amber-50 p-2.5 space-y-1';
+          statusBadge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-500 text-white';
+          statusBadge.textContent = '⚠️ Local';
+          confirmBtn.textContent = 'Guardado local (sin Sheets)';
+          setNetoMood('calm', 'Neto · Guardado local', `${payload.accion} por ${sym}${montoNum.toFixed(2)} quedó en este dispositivo; sincroniza al volver la conexión.`);
+          showToast('Guardado local (revisa conexión)');
+        }
+        discardBtn.classList.add('hidden');
+        impactBox.innerHTML = '';
+        const okLine = document.createElement('div');
+        okLine.className = 'font-semibold text-emerald-800';
+        okLine.textContent = syncRes && syncRes.ok
+          ? 'Movimiento aplicado a tu liquidez y sincronizado con Google Sheets.'
+          : 'Movimiento aplicado localmente; pendiente de sincronizar con Google Sheets.';
+        impactBox.appendChild(okLine);
+      };
+
+      return wrap;
+    }
+
+    function abrirBorradorDirectoNeto() {
+      const m = parseFloat(document.getElementById('neto-sim-monto').value) || 0;
+      const desc = (document.getElementById('neto-sim-desc').value || '').trim();
+      document.getElementById('neto-sim-monto').value = '';
+      document.getElementById('neto-sim-desc').value = '';
+      document.getElementById('neto-sim-box').classList.add('hidden');
+      appendNetoHistory('model', {
+        clasificacion: 'consulta',
+        veredicto: '⚡ Tarjeta de registro rápido lista',
+        reply: 'Edita cuenta, categoría o monto y revisa el impacto en vivo antes de confirmar.',
+        opciones: [],
+        supuestos: [],
+        nueva_memoria: '',
+        borrador_movimiento: {
+          accion: 'Gasto',
+          fecha: getLocalTodayISO(),
+          cuenta: 'BAC C$',
+          tarjetaDest: 'Tarjeta Lafise',
+          categoria: /novia/i.test(desc) ? 'Salida Novia' : (/almuerzo|comida|cafe/i.test(desc) ? 'Almuerzo' : 'Otros'),
+          moneda: 'CS',
+          monto: m > 0 ? m : 0,
+          responsable: 'Yo',
+          concepto: desc
+        }
+      });
+    }
+
     function toggleNetoSimulador() {
       const box = document.getElementById('neto-sim-box');
       if (!box) return;
@@ -3012,6 +3431,10 @@
           card.appendChild(detEl);
         }
 
+        if (d.borrador_movimiento && (Number(d.borrador_movimiento.monto) >= 0)) {
+          card.appendChild(buildNetoDraftCard(d.borrador_movimiento));
+        }
+
         if (d.nueva_memoria) {
           const memBtn = document.createElement('button');
           memBtn.type = 'button';
@@ -3067,6 +3490,7 @@
         });
         const data = await res.json();
         if (data && data.ok) {
+          if (data.snapshot) netoState.lastSnapshot = data.snapshot;
           const histText = [data.veredicto, data.reply].filter(Boolean).join(' — ');
           netoState.history.push({ role: 'model', text: histText });
           netoState.history = netoState.history.slice(-8);
