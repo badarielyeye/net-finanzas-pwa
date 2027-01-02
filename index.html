@@ -1678,13 +1678,16 @@
 
     function computeRegla503020(ym = getCurrentMonthKey()) {
       let necGastado = 0, desGastado = 0, ahoCat = 0;
+      const gastPorCat = {};
       movimientos
         .filter(m => m.tipo === 'Gasto' && m.responsable === 'Yo' && String(m.fecha || '').slice(0, 7) === ym)
         .filter(m => m.categoria !== 'Ajuste Saldo' && m.categoria !== 'Pago Tarjeta')
         .forEach(m => {
           const v = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
           if (!(v > 0)) return;
-          const b = getCategoriaBucket(m.categoria);
+          const cat = m.categoria || 'Otros';
+          gastPorCat[cat] = (gastPorCat[cat] || 0) + v;
+          const b = getCategoriaBucket(cat);
           if (b === 'necesidad') necGastado += v;
           else if (b === 'deseo') desGastado += v;
           else if (b === 'ahorro') ahoCat += v;
@@ -1698,11 +1701,78 @@
       const mordida = Math.max(0, necGastado - necTope) + Math.max(0, desGastado - desTope);
       const cuotaMetas = getMetasCuotaMensualCS();
 
+      // Fase 5.1: Compromisos de necesidad pendientes + Margen real antes del 20% + Regla prescriptiva
+      let compNecPend = 0;
+      let tienePrestamoEnPpto = false;
+      presupuestosConfig.forEach(p => {
+        if (!p || !p.categoria) return;
+        if (p.categoria === 'Préstamo BAC') tienePrestamoEnPpto = true;
+        if (getCategoriaBucket(p.categoria) === 'necesidad') {
+          compNecPend += Math.max(0, Number(p.limite || 0) - Number(gastPorCat[p.categoria] || 0));
+        }
+      });
+      if (compromisos.prestamo && !tienePrestamoEnPpto && !Number(gastPorCat['Préstamo BAC'] || 0)) {
+        compNecPend += Number(compromisos.prestamoUSD ?? 32.88) * tasaCambio;
+      }
+      gastosFijosExtra.forEach(g => {
+        if (g && g.pendiente && !presupuestosConfig.some(p => p && p.categoria === g.nombre)) {
+          compNecPend += Number(g.montoCS || 0);
+        }
+      });
+
+      const gastadoTotal = necGastado + desGastado;
+      const margenRealAntes20 = (ingreso - gastadoTotal - compNecPend) - ahoMeta;
+      const hoy = new Date();
+      const diaHoy = hoy.getDate();
+      const diasPara25 = diaHoy <= 25 ? (25 - diaHoy) : 0;
+      const deseoMargen = desTope - desGastado;
+      const deseoPct = (desGastado / desTope) * 100;
+
+      let topDeseoCat = '', topDeseoVal = 0;
+      Object.keys(gastPorCat).forEach(catName => {
+        if (getCategoriaBucket(catName) === 'deseo' && gastPorCat[catName] > topDeseoVal) {
+          topDeseoVal = gastPorCat[catName];
+          topDeseoCat = catName;
+        }
+      });
+
+      let estadoRitmo25 = 'blindado';
+      if (margenRealAntes20 < 0 || mordida > 0) {
+        estadoRitmo25 = 'mordida_real';
+      } else if (
+        deseoPct >= 75 ||
+        margenRealAntes20 <= Math.max(1500, desTope * 0.25) ||
+        (cuotaMetas > 0 && (ingreso - gastadoTotal - compNecPend) < cuotaMetas)
+      ) {
+        estadoRitmo25 = 'en_riesgo';
+      }
+
+      const topeSeguro = Math.max(0, Math.min(deseoMargen, margenRealAntes20));
+      const ritmoDiario = diasPara25 > 0 ? (topeSeguro / diasPara25) : topeSeguro;
+      let accionRecomendada = '';
+      if (estadoRitmo25 === 'mordida_real') {
+        const exceso = Math.abs(margenRealAntes20 < 0 ? margenRealAntes20 : -mordida);
+        accionRecomendada = `Corta ${topDeseoCat || 'Deseos'} hasta el 25: déficit de ${fmtCS(exceso)} sobre tu 20% intocable.`;
+      } else if (estadoRitmo25 === 'en_riesgo') {
+        accionRecomendada = `Modera ${topDeseoCat || 'Deseos'} hasta el 25: máximo ${fmtCS(ritmoDiario)}/día (${diasPara25} días restantes) para blindar tu 20%.`;
+      } else {
+        accionRecomendada = `Ahorro 20% blindado. Tope sano en Deseos: ${fmtCS(ritmoDiario)}/día${diasPara25 > 0 ? ` (${diasPara25} días al 25)` : ' (cierre 25 cumplido)'}.`;
+      }
+
       return {
         ingreso,
+        gastadoTotal,
+        gastPorCat,
         necesidad: { tope: necTope, gastado: necGastado, margen: necTope - necGastado, pct: (necGastado / necTope) * 100 },
-        deseo: { tope: desTope, gastado: desGastado, margen: desTope - desGastado, pct: (desGastado / desTope) * 100 },
-        ahorro: { meta: ahoMeta, remanente, ahoCat, pct: (remanente / ahoMeta) * 100, mordida, cuotaMetas }
+        deseo: { tope: desTope, gastado: desGastado, margen: deseoMargen, pct: deseoPct },
+        ahorro: { meta: ahoMeta, remanente, ahoCat, pct: (remanente / ahoMeta) * 100, mordida, cuotaMetas },
+        blindaje25: {
+          compNecPend,
+          margenRealAntes20,
+          diasPara25,
+          estado: estadoRitmo25,
+          accionRecomendada
+        }
       };
     }
 
@@ -1710,36 +1780,42 @@
       const box = document.getElementById('widget-503020');
       if (!box) return;
       const r = computeRegla503020();
+      const b25 = r.blindaje25;
       const necWidth = Math.min(100, Math.max(0, r.necesidad.pct));
       const desWidth = Math.min(100, Math.max(0, r.deseo.pct));
       const ahoWidth = Math.min(100, Math.max(0, r.ahorro.pct));
 
       const necCol = r.necesidad.pct > 100 ? 'bg-rose-500' : (r.necesidad.pct >= 85 ? 'bg-amber-400' : 'bg-sky-500');
       const desCol = r.deseo.pct > 100 ? 'bg-rose-500' : (r.deseo.pct >= 85 ? 'bg-amber-400' : 'bg-violet-500');
-      const ahoCol = r.ahorro.remanente >= r.ahorro.meta ? 'bg-emerald-500' : (r.ahorro.remanente >= r.ahorro.cuotaMetas ? 'bg-teal-500' : 'bg-rose-500');
+      const ahoCol = b25.estado === 'blindado' ? 'bg-emerald-500' : (b25.estado === 'en_riesgo' ? 'bg-amber-400' : 'bg-rose-500');
 
       const necMargenTxt = r.necesidad.margen >= 0 ? `Margen ${fmtCS(r.necesidad.margen)}` : `Excedido −${fmtCS(Math.abs(r.necesidad.margen))}`;
       const desMargenTxt = r.deseo.margen >= 0 ? `Margen ${fmtCS(r.deseo.margen)}` : `Excedido −${fmtCS(Math.abs(r.deseo.margen))}`;
 
-      let innovLine = '';
-      if (r.ahorro.mordida > 0) {
-        innovLine += `<span class="text-rose-700 font-bold">⚠️ Mordida al 20%: −${fmtCS(r.ahorro.mordida)}</span>`;
-      }
+      const badgeMap = {
+        blindado: { label: '🟢 Blindado', cls: 'text-emerald-700', boxCls: 'bg-emerald-50/80 border-emerald-200 text-emerald-900' },
+        en_riesgo: { label: '🟡 En riesgo', cls: 'text-amber-700', boxCls: 'bg-amber-50 border-amber-200 text-amber-900' },
+        mordida_real: { label: '🔴 Mordida real', cls: 'text-rose-700', boxCls: 'bg-rose-50 border-rose-200 text-rose-900' }
+      };
+      const st = badgeMap[b25.estado] || badgeMap.blindado;
+      const diasTxt = b25.diasPara25 > 0 ? `faltan ${b25.diasPara25} días` : 'cierre 25 cumplido';
+      const margen20Txt = b25.margenRealAntes20 >= 0
+        ? `Margen sobre el 20% = ${fmtCS(b25.margenRealAntes20)}`
+        : `Faltan ${fmtCS(Math.abs(b25.margenRealAntes20))} para cubrir el 20%`;
+
+      let extraMetaTxt = '';
       if (r.ahorro.cuotaMetas > 0) {
-        const diffMetas = r.ahorro.remanente - r.ahorro.cuotaMetas;
-        const metaMsg = diffMetas >= 0
-          ? `<span class="text-emerald-700 font-semibold">✅ Cubre metas (${fmtCS(r.ahorro.cuotaMetas)}) + colchón ${fmtCS(diffMetas)}</span>`
-          : `<span class="text-rose-700 font-bold">⚠️ Déficit vs metas (${fmtCS(r.ahorro.cuotaMetas)}): −${fmtCS(Math.abs(diffMetas))}</span>`;
-        innovLine += (innovLine ? ' · ' : '') + metaMsg;
-      }
-      if (!innovLine) {
-        innovLine = `<span class="text-slate-500">Remanente real = Ingreso Neto (${fmtCS(r.ingreso)}) − Necesidades − Deseos.</span>`;
+        const dispTrasPend = r.ingreso - r.gastadoTotal - b25.compNecPend;
+        const diffMetas = dispTrasPend - r.ahorro.cuotaMetas;
+        extraMetaTxt = diffMetas >= 0
+          ? ` · ✅ Cubre metas (${fmtCS(r.ahorro.cuotaMetas)})`
+          : ` · ⚠️ Déficit vs metas (${fmtCS(r.ahorro.cuotaMetas)}): −${fmtCS(Math.abs(diffMetas))}`;
       }
 
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Regla 50 / 30 / 20</span>
-          <span class="text-[10.5px] font-semibold text-slate-500">Ingreso Neto: ${fmtCS(r.ingreso)}</span>
+          <span class="text-[10.5px] font-semibold text-slate-500">Ingreso esperado: ${fmtCS(r.ingreso)}</span>
         </div>
 
         <div class="space-y-2">
@@ -1765,16 +1841,22 @@
 
           <div>
             <div class="flex items-center justify-between text-[11px] mb-1">
-              <span class="font-bold text-slate-700">Ahorro / Metas 20% <span class="font-medium text-slate-400">(${Math.max(0, r.ahorro.pct).toFixed(0)}% de ${fmtCS(r.ahorro.meta)})</span></span>
-              <span class="font-extrabold ${r.ahorro.remanente >= r.ahorro.meta ? 'text-emerald-700' : 'text-amber-700'}">${fmtCS(r.ahorro.remanente)}</span>
+              <span class="font-bold text-slate-700">Ahorro / Metas 20% <span class="font-medium text-slate-400">(Meta ${fmtCS(r.ahorro.meta)})</span></span>
+              <span class="font-extrabold ${st.cls}">${fmtCS(r.ahorro.remanente)}</span>
             </div>
             <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
               <div class="h-full ${ahoCol} rounded-full transition-all duration-500" style="width:${ahoWidth}%"></div>
             </div>
+            <p class="text-[10.5px] font-semibold text-slate-700 mt-1.5 leading-snug">
+              Al 25 (${diasTxt}): ${margen20Txt} · Estado: <span class="font-extrabold ${st.cls}">${st.label}</span>
+            </p>
           </div>
         </div>
 
-        <p class="text-[10.5px] leading-snug pt-0.5">${innovLine}</p>
+        <div class="rounded-xl border px-2.5 py-1.5 text-[10.5px] leading-snug font-medium ${st.boxCls}">
+          <div>${b25.accionRecomendada}</div>
+          <div class="text-[10px] opacity-80 mt-0.5">Necesidades por ejecutar: ${fmtCS(b25.compNecPend)}${extraMetaTxt}</div>
+        </div>
       `;
     }
 
@@ -3949,15 +4031,32 @@
           }
           if (draft.cat !== 'Ajuste Saldo' && draft.cat !== 'Pago Tarjeta') {
             const b = getCategoriaBucket(draft.cat);
+            const r = computeRegla503020(String(draft.fecha || getLocalTodayISO()).slice(0, 7));
+            const b25 = r.blindaje25;
             if (b === 'necesidad' || b === 'deseo') {
-              const r = computeRegla503020(String(draft.fecha || getLocalTodayISO()).slice(0, 7));
               const slot = b === 'necesidad' ? r.necesidad : r.deseo;
               const margenDesp = slot.margen - valCS;
               const etiqueta = b === 'necesidad' ? 'Necesidades 50%' : 'Deseos 30%';
               notes.push(`50/30/20 (${etiqueta}): ${fmtCS(slot.margen)} → ${fmtCS(margenDesp)}`);
-              if (margenDesp < 0) {
+
+              // Calcular impacto real al día 25 descontando presupuesto pendiente ya reservado si es necesidad
+              let deltaComp = 0;
+              if (b === 'necesidad' && pCfg) {
+                const dispNecCat = Math.max(0, Number(pCfg.limite || 0) - Number(r.gastPorCat[draft.cat] || 0));
+                deltaComp = Math.min(valCS, dispNecCat);
+              }
+              const impactoNetoAl25 = valCS - deltaComp;
+              const margen25Desp = b25.margenRealAntes20 - impactoNetoAl25;
+              notes.push(`Al 25 · Margen sobre 20%: ${fmtCS(b25.margenRealAntes20)} → ${fmtCS(margen25Desp)}`);
+
+              if (margen25Desp < 0) {
                 level = 'warn';
-                notes.push(`⚠️ Muerde tu meta del 20% por ${fmtCS(Math.abs(margenDesp))}`);
+                const maxSinMorder = Math.max(0, b25.margenRealAntes20 + deltaComp);
+                notes.push(`🔴 Muerde tu 20% por ${fmtCS(Math.abs(margen25Desp))}. Acción: baja el monto a ${fmtCS(maxSinMorder)} o pospón ${draft.cat} hasta el 25.`);
+              } else if (margenDesp < 0 || (b === 'deseo' && (r.deseo.gastado + valCS) / r.deseo.tope >= 0.75)) {
+                level = 'warn';
+                const sugerido = Math.max(0, Math.min(slot.margen, b25.margenRealAntes20));
+                notes.push(`🟡 Pone el 20% en riesgo: modera ${draft.cat} o baja a ${fmtCS(sugerido)} hasta el 25.`);
               }
             }
           }
