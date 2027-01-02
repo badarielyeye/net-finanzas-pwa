@@ -1680,7 +1680,16 @@
       let necGastado = 0, desGastado = 0, ahoCat = 0;
       let cajaHeredada = 0, ingresosMesReal = 0;
       let tramo10CS = 0, tramo20CS = 0, tramo25CS = 0, otrosIngMes = 0;
+      let tercerosRetenidosCS = 0, papaDeudaTarjetasCS = 0;
       const gastPorCat = {};
+      const cajaHeredadaPorCuenta = {};
+      const cajaHeredadaPorCuentaUSD = {};
+      cuentasBancoIds.forEach(cId => {
+        cajaHeredadaPorCuenta[cId] = 0;
+        cajaHeredadaPorCuentaUSD[cId] = 0;
+      });
+      const usdAccounts = new Set(['BAC USD', 'Efectivo $']);
+      const tarjetasIds = ['Tarjeta BAC', 'Tarjeta Lafise', 'Tarjeta Credisiman'];
 
       movimientos.forEach(m => {
         const valCS = Number(m.montoCS || 0) + Number(m.montoUSD || 0) * tasaCambio;
@@ -1693,10 +1702,24 @@
         const isBank = cuentasBancoIds.includes(m.cuenta);
 
         if (isBank) {
+          if (resp === 'Mamá' || resp === 'Papá') {
+            if (m.tipo === 'Tránsito') tercerosRetenidosCS += valCS;
+            else if (m.tipo === 'Gasto') tercerosRetenidosCS -= valCS;
+          }
           const isSaldoReset = cat === 'Ajuste Saldo' || /^Saldo inicial/i.test(String(m.concepto || ''));
           if (!isCurrentMonth || isSaldoReset) {
-            if (m.tipo === 'Ingreso') cajaHeredada += valCS;
-            else if (m.tipo === 'Gasto' && resp === 'Yo') cajaHeredada -= valCS;
+            const valOrig = usdAccounts.has(m.cuenta)
+              ? (Number(m.montoUSD || 0) + Number(m.montoCS || 0) / tasaCambio)
+              : valCS;
+            if (m.tipo === 'Ingreso' && resp === 'Yo') {
+              cajaHeredada += valCS;
+              cajaHeredadaPorCuenta[m.cuenta] = (cajaHeredadaPorCuenta[m.cuenta] || 0) + valCS;
+              cajaHeredadaPorCuentaUSD[m.cuenta] = (cajaHeredadaPorCuentaUSD[m.cuenta] || 0) + valOrig;
+            } else if (m.tipo === 'Gasto' && resp === 'Yo') {
+              cajaHeredada -= valCS;
+              cajaHeredadaPorCuenta[m.cuenta] = (cajaHeredadaPorCuenta[m.cuenta] || 0) - valCS;
+              cajaHeredadaPorCuentaUSD[m.cuenta] = (cajaHeredadaPorCuentaUSD[m.cuenta] || 0) - valOrig;
+            }
           } else if (resp === 'Yo' && m.tipo === 'Ingreso' && cat !== 'Pago Tarjeta') {
             ingresosMesReal += valCS;
             const dayNum = Number(fechaStr.slice(8, 10) || 0);
@@ -1705,6 +1728,9 @@
             else if (cat === 'Salario') tramo10CS += valCS;
             else otrosIngMes += valCS;
           }
+        } else if (tarjetasIds.includes(m.cuenta) && resp === 'Papá') {
+          if (m.tipo === 'Gasto') papaDeudaTarjetasCS += valCS;
+          else if (m.tipo === 'Ingreso') papaDeudaTarjetasCS -= valCS;
         }
 
         if (isCurrentMonth && m.tipo === 'Gasto' && resp === 'Yo' && cat !== 'Ajuste Saldo' && cat !== 'Pago Tarjeta') {
@@ -1766,17 +1792,20 @@
         }
       });
 
+      const supera50Deseos = deseoPctMes > 50;
+      const margen20EnRiesgo = margenRealAntes20 <= Math.max(1500, desTopeMes * 0.25) ||
+        (cuotaMetas > 0 && (ingresoEsperado - gastadoTotal - compNecPend) < cuotaMetas);
+      const compromete20 = margenRealAntes20 < 0 || mordida > 0 || margen20EnRiesgo;
       const gastoExcedeRespaldoReal = gastadoTotal > ingresosMesReal || desGastado > desTopeReal;
+      const alertaFrenarSalidas = gastoExcedeRespaldoReal && (supera50Deseos || compromete20);
+
       let estadoRitmo25 = 'blindado';
       if (margenRealAntes20 < 0 || mordida > 0) {
         estadoRitmo25 = 'mordida_real';
-      } else if (
-        gastoExcedeRespaldoReal ||
-        deseoPctMes >= 75 ||
-        margenRealAntes20 <= Math.max(1500, desTopeMes * 0.25) ||
-        (cuotaMetas > 0 && (ingresoEsperado - gastadoTotal - compNecPend) < cuotaMetas)
-      ) {
+      } else if (alertaFrenarSalidas || deseoPctMes >= 75 || margen20EnRiesgo) {
         estadoRitmo25 = 'en_riesgo';
+      } else if (ingresosMesReal <= 0) {
+        estadoRitmo25 = 'inicio_mes';
       }
 
       const topeSeguro = Math.max(0, Math.min(deseoMargenMes, margenRealAntes20));
@@ -1785,19 +1814,34 @@
       if (estadoRitmo25 === 'mordida_real') {
         const exceso = Math.abs(margenRealAntes20 < 0 ? margenRealAntes20 : -mordida);
         accionRecomendada = `Corta ${topDeseoCat || 'Deseos'} hasta el 25: déficit de ${fmtCS(exceso)} sobre tu 20% intocable.`;
-      } else if (ingresosMesReal <= 0 && gastadoTotal > 0) {
-        accionRecomendada = `Frena ${topDeseoCat || 'Deseos'} hasta el cobro del 10: llevas ${fmtCS(gastadoTotal)} sin ingreso del mes registrado (respaldo real: C$ 0.00).`;
-      } else if (gastoExcedeRespaldoReal) {
+      } else if (alertaFrenarSalidas && ingresosMesReal <= 0) {
+        accionRecomendada = `Frena ${topDeseoCat || 'Deseos'} hasta el cobro del 10: llevas ${deseoPctMes.toFixed(1)}% de Deseos (${fmtCS(desGastado)}) sin ingreso del mes registrado.`;
+      } else if (alertaFrenarSalidas) {
         const proxCorte = tramo10CS <= 0 ? 10 : (tramo20CS <= 0 ? 20 : 25);
-        accionRecomendada = `Frena ${topDeseoCat || 'Deseos'} hasta el corte del ${proxCorte}: tu gasto supera lo respaldado por cobros reales del mes (${fmtCS(ingresosMesReal)}).`;
+        accionRecomendada = `Frena ${topDeseoCat || 'Deseos'} hasta el corte del ${proxCorte}: llevas ${deseoPctMes.toFixed(1)}% de Deseos por encima de lo respaldado por cobros reales (${fmtCS(ingresosMesReal)}).`;
       } else if (estadoRitmo25 === 'en_riesgo') {
         accionRecomendada = `Modera ${topDeseoCat || 'Deseos'} hasta el 25: máximo ${fmtCS(ritmoDiario)}/día (${diasPara25} días restantes) para blindar tu 20%.`;
+      } else if (estadoRitmo25 === 'inicio_mes') {
+        accionRecomendada = `Inicio de mes (cobrado C$ 0.00): llevas ${deseoPctMes.toFixed(1)}% del tope mensual de Deseos (${fmtCS(desGastado)} de ${fmtCS(desTopeMes)}).`;
       } else {
-        accionRecomendada = `Ahorro del mes blindado sobre cobros reales (${fmtCS(ingresosMesReal)}). Margen Deseos real: ${fmtCS(deseoMargenReal)}.`;
+        accionRecomendada = `Ahorro del mes blindado sobre cobros reales (${fmtCS(ingresosMesReal)}). Deseos al ${deseoPctMes.toFixed(1)}% del tope mensual.`;
       }
+
+      const cajaHeredadaDetalle = cuentasBancoIds
+        .map(cId => ({
+          cuenta: cId,
+          montoCS: Number((cajaHeredadaPorCuenta[cId] || 0).toFixed(2)),
+          montoUSD: usdAccounts.has(cId) ? Number((cajaHeredadaPorCuentaUSD[cId] || 0).toFixed(2)) : null
+        }))
+        .filter(item => Math.abs(item.montoCS) > 0.005);
 
       return {
         cajaHeredada,
+        cajaHeredadaDetalle,
+        excluidosCajaHeredada: {
+          tercerosRetenidosCS: Number(tercerosRetenidosCS.toFixed(2)),
+          papaDeudaTarjetasCS: Number(papaDeudaTarjetasCS.toFixed(2))
+        },
         ingresosMesReal,
         ingresoEsperado,
         gastadoTotal,
@@ -1826,6 +1870,8 @@
           compNecPend,
           margenRealAntes20,
           diasPara25,
+          supera50Deseos,
+          alertaFrenarSalidas,
           estado: estadoRitmo25,
           accionRecomendada
         }
@@ -1837,16 +1883,23 @@
       if (!box) return;
       const r = computeRegla503020();
       const b25 = r.blindaje25;
-      const necWidth = Math.min(100, Math.max(0, r.necesidad.pctReal));
-      const desWidth = Math.min(100, Math.max(0, r.deseo.pctReal));
+      const useMesBar = r.ingresosMesReal <= 0;
+      const necWidth = Math.min(100, Math.max(0, useMesBar ? r.necesidad.pctMes : r.necesidad.pctReal));
+      const desWidth = Math.min(100, Math.max(0, useMesBar ? r.deseo.pctMes : r.deseo.pctReal));
       const ahoWidth = Math.min(100, Math.max(0, r.ahorro.pctVsMetaMes));
 
-      const necCol = r.necesidad.gastado > r.necesidad.topeReal ? 'bg-amber-400' : 'bg-sky-500';
-      const desCol = r.deseo.gastado > r.deseo.topeMes ? 'bg-rose-500' : (r.deseo.gastado > r.deseo.topeReal ? 'bg-amber-400' : 'bg-violet-500');
-      const ahoCol = b25.estado === 'blindado' ? 'bg-emerald-500' : (b25.estado === 'en_riesgo' ? 'bg-amber-400' : 'bg-rose-500');
+      const necWarn = useMesBar ? (r.necesidad.gastado > r.necesidad.topeMes) : (r.necesidad.gastado > r.necesidad.topeReal);
+      const desRed = r.deseo.gastado > r.deseo.topeMes;
+      const desAmber = !desRed && (b25.alertaFrenarSalidas || r.deseo.pctMes > 50);
+      const necCol = necWarn ? 'bg-amber-400' : 'bg-sky-500';
+      const desCol = desRed ? 'bg-rose-500' : (desAmber ? 'bg-amber-400' : 'bg-violet-500');
+      const ahoCol = b25.estado === 'blindado'
+        ? 'bg-emerald-500'
+        : (b25.estado === 'inicio_mes' ? 'bg-slate-400' : (b25.estado === 'en_riesgo' ? 'bg-amber-400' : 'bg-rose-500'));
 
       const badgeMap = {
         blindado: { label: '🟢 Blindado', cls: 'text-emerald-700', boxCls: 'bg-emerald-50/80 border-emerald-200 text-emerald-900' },
+        inicio_mes: { label: '⚪ Inicio de mes', cls: 'text-slate-600', boxCls: 'bg-slate-50 border-slate-200 text-slate-700' },
         en_riesgo: { label: '🟡 En riesgo', cls: 'text-amber-700', boxCls: 'bg-amber-50 border-amber-200 text-amber-900' },
         mordida_real: { label: '🔴 Mordida real', cls: 'text-rose-700', boxCls: 'bg-rose-50 border-rose-200 text-rose-900' }
       };
@@ -1858,10 +1911,10 @@
 
       const necSubTxt = r.ingresosMesReal > 0
         ? `${fmtCS(r.necesidad.gastado)} / ${fmtCS(r.necesidad.topeReal)} real`
-        : `${fmtCS(r.necesidad.gastado)} (sin cobro real aún · tope mes ${fmtCS(r.necesidad.topeMes)})`;
+        : `${fmtCS(r.necesidad.gastado)} / ${fmtCS(r.necesidad.topeMes)} (${r.necesidad.pctMes.toFixed(1)}% mes)`;
       const desSubTxt = r.ingresosMesReal > 0
-        ? `${fmtCS(r.deseo.gastado)} / ${fmtCS(r.deseo.topeReal)} real`
-        : `${fmtCS(r.deseo.gastado)} sin cobro real (tope mes ${fmtCS(r.deseo.topeMes)})`;
+        ? `${fmtCS(r.deseo.gastado)} / ${fmtCS(r.deseo.topeReal)} real (${r.deseo.pctMes.toFixed(1)}% mes)`
+        : `${fmtCS(r.deseo.gastado)} / ${fmtCS(r.deseo.topeMes)} (${r.deseo.pctMes.toFixed(1)}% mes)`;
 
       const tramoBadge = (t) => `${t.ok ? '✅' : '⏳'} ${t.dia} (${fmtCS(t.ok ? t.cobrado : t.esperado)})`;
       const tramosLine = `${tramoBadge(r.tramos.t10)} · ${tramoBadge(r.tramos.t20)} · ${tramoBadge(r.tramos.t25)}`;
@@ -1875,6 +1928,18 @@
           : ` · ⚠️ Déficit metas: −${fmtCS(Math.abs(diffMetas))}`;
       }
 
+      const cajaBreakdownRows = r.cajaHeredadaDetalle.length
+        ? r.cajaHeredadaDetalle.map(item => `
+            <div class="flex items-center justify-between gap-2 text-[10px] text-slate-600">
+              <span>• ${item.cuenta}${item.montoUSD !== null ? ` (${fmtUSD(item.montoUSD)})` : ''}</span>
+              <span class="font-semibold text-slate-700">${fmtCS(item.montoCS)}</span>
+            </div>
+          `).join('')
+        : '<div class="text-[10px] text-slate-500">Sin saldos heredados de meses anteriores.</div>';
+      const cajaTooltip = r.cajaHeredadaDetalle
+        .map(item => `${item.cuenta}: ${fmtCS(item.montoCS)}${item.montoUSD !== null ? ` (${fmtUSD(item.montoUSD)})` : ''}`)
+        .join(' + ') + ` | Excluye terceros (${fmtCS(r.excluidosCajaHeredada.tercerosRetenidosCS)}) y Papá TC (${fmtCS(r.excluidosCajaHeredada.papaDeudaTarjetasCS)})`;
+
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Regla 50 / 30 / 20 (Mes)</span>
@@ -1887,7 +1952,7 @@
           <div>
             <div class="flex items-center justify-between gap-2 text-[11px] mb-1">
               <span class="font-bold text-slate-700 shrink-0">Necesidades 50%</span>
-              <span class="font-semibold text-sky-700 truncate">${necSubTxt}</span>
+              <span class="font-semibold ${necWarn ? 'text-amber-700' : 'text-sky-700'} truncate">${necSubTxt}</span>
             </div>
             <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
               <div class="h-full ${necCol} rounded-full transition-all duration-500" style="width:${necWidth}%"></div>
@@ -1897,7 +1962,7 @@
           <div>
             <div class="flex items-center justify-between gap-2 text-[11px] mb-1">
               <span class="font-bold text-slate-700 shrink-0">Deseos 30%</span>
-              <span class="font-semibold ${r.deseo.gastado > r.deseo.topeReal ? 'text-amber-700' : 'text-violet-700'} truncate">${desSubTxt}</span>
+              <span class="font-semibold ${desRed ? 'text-rose-600' : (desAmber ? 'text-amber-700' : 'text-violet-700')} truncate">${desSubTxt}</span>
             </div>
             <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
               <div class="h-full ${desCol} rounded-full transition-all duration-500" style="width:${desWidth}%"></div>
@@ -1907,7 +1972,7 @@
           <div>
             <div class="flex items-center justify-between gap-2 text-[11px] mb-1">
               <span class="font-bold text-slate-700">Ahorro Real del Mes <span class="font-medium text-slate-400">(Meta ${fmtCS(r.ahorro.metaMes)})</span></span>
-              <span class="font-extrabold ${r.ahorro.ahorroMesReal >= 0 ? st.cls : 'text-rose-600'}">${fmtCS(r.ahorro.ahorroMesReal)}</span>
+              <span class="font-extrabold ${r.ahorro.ahorroMesReal >= 0 || b25.estado === 'inicio_mes' ? st.cls : 'text-rose-600'}">${fmtCS(r.ahorro.ahorroMesReal)}</span>
             </div>
             <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
               <div class="h-full ${ahoCol} rounded-full transition-all duration-500" style="width:${ahoWidth}%"></div>
@@ -1923,10 +1988,19 @@
           <div class="text-[10px] opacity-80 mt-0.5">Necesidades por ejecutar: ${fmtCS(b25.compNecPend)}${extraMetaTxt}</div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/80 text-[10px] text-slate-500">
-          <span>💼 Caja heredada (previa al mes · solo info)</span>
-          <span class="font-bold text-slate-700 shrink-0">${fmtCS(r.cajaHeredada)}</span>
-        </div>
+        <details class="rounded-xl bg-white border border-slate-200/80 text-[10px] text-slate-500" title="${cajaTooltip}">
+          <summary class="flex items-center justify-between gap-2 px-2.5 py-1.5 cursor-pointer list-none select-none">
+            <span>💼 Caja heredada (previa al mes · ver supuestos ▾)</span>
+            <span class="font-bold text-slate-700 shrink-0">${fmtCS(r.cajaHeredada)}</span>
+          </summary>
+          <div class="px-2.5 pb-2 pt-1 border-t border-slate-100 space-y-1">
+            ${cajaBreakdownRows}
+            <div class="pt-1 border-t border-slate-100 text-[9.5px] text-slate-500 leading-snug">
+              ✓ Solo saldos propios previos en bancos/efectivo.<br>
+              ✓ Excluye <b>fondos de terceros</b> (${fmtCS(r.excluidosCajaHeredada.tercerosRetenidosCS)}) y <b>Papá (Deuda Tarjetas)</b> (${fmtCS(r.excluidosCajaHeredada.papaDeudaTarjetasCS)}).
+            </div>
+          </div>
+        </details>
       `;
     }
 
@@ -4119,14 +4193,21 @@
               const margen25Desp = b25.margenRealAntes20 - impactoNetoAl25;
               notes.push(`Al 25 · Margen sobre 20%: ${fmtCS(b25.margenRealAntes20)} → ${fmtCS(margen25Desp)}`);
 
+              const desDesp = b === 'deseo' ? (r.deseo.gastado + valCS) : r.deseo.gastado;
+              const desPctDesp = r.deseo.topeMes > 0 ? (desDesp / r.deseo.topeMes) * 100 : 0;
+              const excedeTramoDesp = (r.gastadoTotal + valCS) > r.ingresosMesReal || (b === 'deseo' && desDesp > r.deseo.topeReal);
+              const compromete20Desp = margen25Desp < 0 || margenMesDesp < 0 || margen25Desp <= Math.max(1500, r.deseo.topeMes * 0.25);
+
               if (margen25Desp < 0) {
                 level = 'warn';
                 const maxSinMorder = Math.max(0, b25.margenRealAntes20 + deltaComp);
                 notes.push(`🔴 Muerde tu 20% por ${fmtCS(Math.abs(margen25Desp))}. Acción: baja a ${fmtCS(maxSinMorder)} o pospón ${draft.cat} hasta el 25.`);
-              } else if (r.ingresosMesReal <= 0 || (r.gastadoTotal + valCS) > r.ingresosMesReal || (b === 'deseo' && (r.deseo.gastado + valCS) > r.deseo.topeReal)) {
+              } else if (excedeTramoDesp && (desPctDesp > 50 || compromete20Desp)) {
                 level = 'warn';
-                notes.push(`🟡 Sin respaldo de cobro real actual (${fmtCS(r.ingresosMesReal)}): conviene frenar ${draft.cat} hasta el próximo corte.`);
-              } else if (margenMesDesp < 0 || (b === 'deseo' && (r.deseo.gastado + valCS) / r.deseo.topeMes >= 0.75)) {
+                notes.push(`🟡 Excede tramo cobrado (${fmtCS(r.ingresosMesReal)}) con Deseos al ${desPctDesp.toFixed(1)}%: conviene frenar ${draft.cat} hasta el próximo corte.`);
+              } else if (r.ingresosMesReal <= 0) {
+                notes.push(`⚪ Inicio de mes (sin cobros aún): Deseos quedaría al ${desPctDesp.toFixed(1)}% de tu tope mensual.`);
+              } else if (margenMesDesp < 0 || (b === 'deseo' && desPctDesp >= 75)) {
                 level = 'warn';
                 const sugerido = Math.max(0, Math.min(slot.margenMes, b25.margenRealAntes20));
                 notes.push(`🟡 Pone el 20% en riesgo: modera ${draft.cat} o baja a ${fmtCS(sugerido)} hasta el 25.`);
